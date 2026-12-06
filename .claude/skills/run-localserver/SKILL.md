@@ -1,95 +1,84 @@
 ---
 name: run-localserver
 description: ローカル開発用に、バックエンド(FastAPI)とフロントエンド(Next.js)の2つのサーバーを起動する手順。サーバーの起動、ローカルでの動作確認を頼まれたときに使う。
-disable-model-invocation: false
 ---
 
 # ローカルサーバーの起動
 
-結論: ターミナルを2つ開き、片方でバックエンド、もう片方でフロントエンドを起動して、ブラウザで http://localhost:3000 を開く。コマンドはPowerShell用。
+結論: ターミナルを2つ開き、片方でバックエンド(:8000)、もう片方でフロントエンド(:3000)を起動して、ブラウザで http://localhost:3000 を開く。コマンドはPowerShell用。
 
 ## 構成
 
 ```
-ブラウザ ──▶ Next.js（:3000、画面を担当） ──/api/* を転送──▶ FastAPI（:8000、処理とDBを担当）
+ブラウザ ──▶ Next.js（:3000、画面） ──fetch──▶ FastAPI（:8000、利益計算と為替換算）
 ```
 
-- 2つ起動する理由: 画面と処理が別々のプログラムのため。ポートは、同じPC内でサーバーを区別する番号。
-- 転送する理由: `frontend/next.config.ts` の `rewrites`（リクエストを別の宛先へ回す機能）を使うと、ブラウザからは接続先が1つに見える。そのため、CORS（別の接続先との通信を制限するブラウザの仕組みに対し、許可を出す設定）が要らない。
+- 2つ起動する理由: 画面と処理が別々のプログラムのため。
+- ブラウザから :8000 へ直接通信する。そのためバックエンドはCORSで :3000 を許可している(`backend/app/main.py` の `ALLOWED_ORIGINS`、既定は `http://localhost:3000`)。`rewrites` による転送は使っていない。
 
 ## 手順
 
 ### 0. 部品のインストール（初回と、依存パッケージが変わったときだけ）
 
 ```powershell
-cd C:\Users\sorat\project\partTimeJobCallender\frontend
+cd "C:\Users\sorat\project\profit calculation for trader\frontend"
 npm install
 ```
 
-- 理由: `package.json` に書かれた依存パッケージ（アプリが使う外部の部品）が無いと起動できないため。
-- バックエンドは不要。`uv run`（`uv` はPythonの部品と実行環境を管理するツール）が、必要な部品を自動でそろえるため。
+- バックエンドは不要。`uv run` が必要な部品を自動でそろえるため。
 
 ### 1. ターミナル①: バックエンド（ポート8000）
 
 ```powershell
-cd C:\Users\sorat\project\partTimeJobCallender\backend
-$env:SHIFT_DEV_LOGIN = "1"
-$env:SHIFT_SEED_DEV_DATA = "1"
-$env:SHIFT_COOKIE_SECURE = "0"
-uv run uvicorn app.main:app --reload
+cd "C:\Users\sorat\project\profit calculation for trader\backend"
+uv run python -m uvicorn app.main:app --reload
 ```
 
 | 部分 | 意味と理由 |
 | --- | --- |
-| `cd ...\backend` | DBの保存先の既定値 `data/shift.db` は相対パス（今いるフォルダが基準の場所指定）なので、必ず `backend` で起動する |
-| `uv run` | このプロジェクト用のPython環境で実行する |
-| `uvicorn` | FastAPIを動かすWebサーバー |
+| `uv run python -m uvicorn` | `uv run uvicorn` と書かないのは、パスに空白があると「uv trampoline failed」で起動できないため |
 | `app.main:app` | `app/main.py` の `app` を起動する指定 |
-| `--reload` | コードを保存すると自動で再起動する。開発中に手で再起動しなくて済む |
+| `--reload` | コードを保存すると自動で再起動する |
 
 ### 2. ターミナル②: フロントエンド（ポート3000）
 
 ```powershell
-cd C:\Users\sorat\project\partTimeJobCallender\frontend
+cd "C:\Users\sorat\project\profit calculation for trader\frontend"
 npm run dev
 ```
 
-- `npm run dev` は、`package.json` の `dev`（`next dev`）を実行する。
 - バックエンドを先に起動する理由: 画面を開いた直後の通信が失敗しにくくなるため。
 
 ### 3. 確認
 
-http://localhost:3000 を開き、「バイトとしてログイン」か「店長・管理人としてログイン」を押す。
+http://localhost:3000 を開き、仕入れと販売を入力して「利益計算する」を押す。結果画面に利益が出れば成功。
 
 ### 4. 停止
 
 それぞれのターミナルで `Ctrl + C` を押す。
 
-## 環境変数
+## 環境変数（任意）
 
-環境変数は、プログラムの外から渡す設定値。読み込む処理は `backend/app/config.py` の `load_settings`。
+| 変数 | 設定先 | 意味 |
+| --- | --- | --- |
+| `ALLOWED_ORIGINS` | バックエンド | CORSで許可するフロントのオリジン(カンマ区切り)。既定 `http://localhost:3000` |
+| `NEXT_PUBLIC_API_BASE_URL` | フロントエンド | バックエンドのURL。既定 `http://localhost:8000` |
 
-| 変数 | 設定する理由 |
-| --- | --- |
-| `SHIFT_DEV_LOGIN=1` | Googleの設定なしで、メールアドレスだけでログインできるようにするため |
-| `SHIFT_SEED_DEV_DATA=1` | 開発用の利用者（`backend/app/main.py` の `DEV_SEED_USERS`）を登録するため。未登録の人はログインできない |
-| `SHIFT_COOKIE_SECURE=0` | Cookie（ログイン状態を覚える小さなデータ）の「HTTPS専用」指定を外すため。ローカル環境は暗号化なしの `http` を使う |
-
-- **この3つはローカル開発専用。本番では設定しない。** `SHIFT_DEV_LOGIN=1` のままだと、登録済みのメールアドレスを知っている人なら誰でもログインできるため。
-- `$env:` の値は、そのターミナルを閉じるまで有効。新しいターミナルでは再設定する。
-- `backend/README.md` の `変数=1 uv run ...` という書き方はbash用で、PowerShellではエラーになる。
-- フロントの開発用ログインボタンは、`frontend/.env.development` の `NEXT_PUBLIC_DEV_LOGIN=1` で表示される。`npm run dev` が自動で読み込むので、設定は不要。
+- フロントを :3000 以外で動かすとCORSで拒否される。そのときは `ALLOWED_ORIGINS` にそのURLを足す。
+- 為替レートは外部API(`open.er-api.com`)から取得するため、計算にはインターネット接続が必要。
 
 ## Claudeが起動する場合
 
-- 2つのコマンドは、それぞれ別のツール呼び出しで `run_in_background`（裏で動かし続ける指定）を使う。理由: サーバーは自分では終了しないため、通常の実行だと次の作業に進めない。
-- バックエンドの環境変数は、起動コマンドと同じ呼び出しで設定する。理由: 呼び出しをまたぐと、設定した値が残らないため。
-- 起動後、出力を確認し、http://localhost:8000/docs と http://localhost:3000 が応答することを確かめてから報告する。理由: コマンドを実行しただけでは、起動に成功したか分からないため。
+- 2つのコマンドは、それぞれ別のツール呼び出しで `run_in_background` を使う。理由: サーバーは自分では終了しないため。
+- 起動後、http://localhost:8000/docs と http://localhost:3000 が応答することを確かめてから報告する。理由: コマンドを実行しただけでは、起動に成功したか分からないため。
+- フロントは起動に十数秒かかる。繋がらなければ少し待って再確認する。
 
 ## うまく動かないとき
 
 | 症状 | 対処 |
 | --- | --- |
-| 画面で通信エラーが出る | バックエンドが動いているか確認する。http://localhost:8000/docs でAPIの一覧が開けば起動している |
-| ログインできない | バックエンドを止め、3つの環境変数を設定してから起動し直す |
+| 画面で通信エラーが出る | バックエンドが動いているか確認する。http://localhost:8000/docs が開けば起動している |
+| ブラウザのコンソールにCORSエラー | フロントのURLが `ALLOWED_ORIGINS` に含まれているか確認する |
+| 計算で503 | 為替APIに接続できていない。ネットワークを確認する |
+| 計算で422 | 入力の通貨コードが為替APIで未対応。通貨を確認する |
 | ポートが使用中と出る | 以前起動したサーバーが残っていないか確認する。Next.jsは別の番号で起動することがあるので、表示されたURLを開く |
