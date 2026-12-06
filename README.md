@@ -9,6 +9,8 @@ The calculation lives in a backend API, and the screen only handles input and di
 ## Screens
 
 ```
+[Login / Sign up] Gmail address + password (profit calculation requires login)
+      |
 [Input screen]   Purchase (name, unit price, quantity, country, currency, shipping, ...)
                  Sale     (unit price, quantity, country, currency, shipping, ...)
                       | "Calculate profit" button
@@ -25,6 +27,9 @@ The calculation lives in a backend API, and the screen only handles input and di
 | Country to currency | Auto-fills currency for 16 countries; user can change it | Less typing |
 | Exact money math | Uses `Decimal`, not `float` | `float` has rounding errors |
 | Error handling | Rate fetch failure returns 503, unsupported currency returns 422 | The screen can tell the causes apart |
+| Sign up / login | Gmail address and password. Session cookie (HttpOnly, 7 days), stored in SQLite | The server can end a session at any time; JavaScript cannot steal the cookie |
+| Login protection | Passwords hashed with scrypt (10-128 chars). 5 failures per email in 15 minutes returns 429 | Slow hash and attempt limit stop brute force |
+| Login required | `POST /profit-calculations` returns 401 when not logged in | Decided in the design doc: calculation is for members only |
 
 ## Tech Stack
 
@@ -35,12 +40,13 @@ The calculation lives in a backend API, and the screen only handles input and di
 | Tests | pytest, Vitest | Unit tests for both normal and error cases |
 | Quality | Ruff, ESLint, GitHub Actions | CI runs format check, lint, tests, and dependency audit |
 | Packages | uv, npm | Lock files keep installs reproducible |
+| Database | SQLite | Stores users and sessions with no extra server |
 
 ## Architecture
 
 ```
-Browser --> Next.js (:3000) --fetch--> FastAPI (:8000) --> Exchange rate API
-            input / result             profit calculation, currency conversion
+Browser --> Next.js (:3000) --fetch + cookie--> FastAPI (:8000) --> Exchange rate API
+            login / input / result              auth, profit calculation   SQLite (users, sessions)
 ```
 
 The backend has three layers.
@@ -49,7 +55,7 @@ The backend has three layers.
 |---|---|---|
 | api | `backend/app/api/` | Validate requests, turn errors into HTTP status codes |
 | domain | `backend/app/domain/` | Profit, expense, and currency logic |
-| infra | `backend/app/infra/` | Call the exchange rate API, cache the rates |
+| infra | `backend/app/infra/` | Call the exchange rate API, cache the rates, store users and sessions in SQLite |
 
 - Dependency direction: `domain` imports no other layer. It calls the exchange rate API through an interface (`ExchangeRateProvider`, a Protocol). `infra` implements it. `api/dependencies.py` connects them with dependency injection.
 - Reason: tests can replace the real API with a fake, so the logic is tested without network access.
@@ -65,11 +71,20 @@ I wrote requirements and a design document before coding, and recorded the reaso
 | Money type | `Decimal` (rates are parsed from strings) | Avoid `float` errors |
 | Failures | Separate exceptions, mapped to 503 and 422 | The screen can react to each cause |
 | Open questions | Listed with options in the design doc | Unknowns are visible and can be decided later |
-| Login (not built yet) | Open issues listed in [tood.md](tood.md). Example: hashing emails would make password reset emails impossible | Find conflicts in requirements before coding |
+| Login | Session cookie, not JWT. Email stored as plain text, not hashed | A session can be revoked on the server. A hashed email could not receive password reset mail. Open issues are in [tood.md](tood.md) |
+| CORS | `ALLOWED_ORIGINS` rejects `*` | Cookie auth with a wildcard origin lets other sites act as the user |
 
 Docs (written in Japanese): [requirements](docs/definingRequirements.md), [design](docs/designDocument.md), [architecture](docs/architecture.md), [tech choices](docs/tech.md)
 
 ## API
+
+| Endpoint | Role |
+|---|---|
+| `POST /auth/register` | Sign up and log in (409 if already registered) |
+| `POST /auth/login` | Log in (401 on mismatch, 429 on too many failures) |
+| `POST /auth/logout` | Delete the session |
+| `GET /auth/me` | Current user (401 if not logged in) |
+| `POST /profit-calculations` | Calculate profit (login required) |
 
 `POST /profit-calculations`
 
@@ -92,11 +107,14 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000.
+Open http://localhost:3000 and sign up. Profit calculation needs login.
 
 | Environment variable | Where | Default |
 |---|---|---|
 | `ALLOWED_ORIGINS` | Backend | `http://localhost:3000` (CORS) |
+| `DATABASE_PATH` | Backend | `app.db` (SQLite file) |
+| `SESSION_COOKIE_SECURE` | Backend | `false`. Set `true` in production (HTTPS only) |
+| `SESSION_COOKIE_SAMESITE` | Backend | `lax` |
 | `NEXT_PUBLIC_API_BASE_URL` | Frontend | `http://localhost:8000` |
 
 ## Tests
@@ -117,7 +135,8 @@ cd frontend && npm test
 
 See [docs/definingRequirements.md](docs/definingRequirements.md) and [tood.md](tood.md).
 
-- Login (session based)
+- Password reset (needs a mail sender; see [tood.md](tood.md))
+- Email ownership check at sign up
 - Saving results to a spreadsheet (CSV)
 - Saving and viewing history
 - Default expense rates (customs, fees) that the user can override
