@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  devIndicators: false, // 開発中の左下のNext.jsアイコンを消す(エラー表示は残る)
   poweredByHeader: false, // 使用中のフレームワークを応答ヘッダーで教えないため
   async headers() {
     return [{ source: ALL_PATHS, headers: buildSecurityHeaders() }];

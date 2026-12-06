@@ -3,10 +3,13 @@ from decimal import Decimal
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api.dependencies import get_exchange_rate_provider
+from app.api.dependencies import get_current_user, get_exchange_rate_provider
 from app.domain.errors import ExchangeRateUnavailableError
+from app.domain.user import User
 from app.main import app
 from tests.conftest import FakeExchangeRateProvider
+
+LOGGED_IN_USER = User(id=1, email="taro@gmail.com", password_hash="hash")
 
 
 class DownProvider:
@@ -40,6 +43,7 @@ def client():
     app.dependency_overrides[get_exchange_rate_provider] = lambda: (
         FakeExchangeRateProvider({"USD": Decimal(150)})
     )
+    app.dependency_overrides[get_current_user] = lambda: LOGGED_IN_USER
     yield TestClient(app)
     app.dependency_overrides.clear()
 
@@ -99,3 +103,9 @@ def test_CORSで許可オリジンを返す(client):
         },
     )
     assert response.headers["access-control-allow-origin"] == "http://localhost:3000"
+
+
+def test_未ログインの計算は401(client):
+    del app.dependency_overrides[get_current_user]
+    response = client.post("/profit-calculations", json=build_payload())
+    assert response.status_code == 401

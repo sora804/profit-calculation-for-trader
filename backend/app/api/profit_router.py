@@ -2,14 +2,18 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
-from app.api.dependencies import get_profit_calculator
+from app.api.dependencies import get_current_user, get_profit_calculator
 from app.api.schemas import ProfitRequest, ProfitResponse
 from app.domain.profit_calculator import ProfitCalculator
 
 router = APIRouter()
 
 
-@router.post("/profit-calculations", response_model=ProfitResponse)
+@router.post(
+    "/profit-calculations",
+    response_model=ProfitResponse,
+    dependencies=[Depends(get_current_user)],  # ログイン必須(未ログインは401)
+)
 def create_profit_calculation(
     request: ProfitRequest,
     calculator: Annotated[ProfitCalculator, Depends(get_profit_calculator)],
@@ -17,7 +21,7 @@ def create_profit_calculation(
     """
     利益を計算して返す。
     request: 仕入れ・販売の入力 / calculator: 利益計算器(Depends)
-    返り値: 利益と内訳(円)。為替取得失敗は503、未対応通貨は422(error_handlers.py)
+    返り値: 利益と内訳(円)。為替取得失敗は503、未対応通貨は422(error_handlers.py)、未ログインは401
     """
     # 計算(ドメイン例外はHTTP応答へ変換される)
     breakdown = calculator.calculate(

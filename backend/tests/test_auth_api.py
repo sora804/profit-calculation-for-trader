@@ -1,10 +1,18 @@
+from decimal import Decimal
+
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api.dependencies import get_database, get_login_rate_limiter
+from app.api.dependencies import (
+    get_database,
+    get_exchange_rate_provider,
+    get_login_rate_limiter,
+)
 from app.domain.login_rate_limiter import MAX_FAILURES, LoginRateLimiter
 from app.infra.sqlite_database import SqliteDatabase
 from app.main import app
+from tests.conftest import FakeExchangeRateProvider
+from tests.test_api import build_payload
 
 EMAIL = "taro@gmail.com"
 PASSWORD = "correct-password"
@@ -111,6 +119,22 @@ def test_logout_without_login_does_not_fail(client):
     assert client.post("/auth/logout").status_code == 204
 
 
-def test_profit_calculation_does_not_require_login(client):
+def test_profit_calculation_rejects_anonymous_even_with_invalid_body(client):
     response = client.post("/profit-calculations", json={})
-    assert response.status_code == 422
+    assert response.status_code == 401
+
+
+# --- 利益計算APIのログイン必須 ---
+
+
+def test_profit_calculation_requires_login_with_real_session(client):
+    app.dependency_overrides[get_exchange_rate_provider] = lambda: (
+        FakeExchangeRateProvider({"USD": Decimal(150)})
+    )
+    assert client.post("/profit-calculations", json=build_payload()).status_code == 401
+
+    client.post("/auth/register", json=CREDENTIALS)
+    assert client.post("/profit-calculations", json=build_payload()).status_code == 200
+
+    client.post("/auth/logout")
+    assert client.post("/profit-calculations", json=build_payload()).status_code == 401

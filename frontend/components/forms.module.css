@@ -14,3 +14,6 @@
 .statusBar { display: flex; justify-content: flex-end; align-items: center; gap: 16px; min-height: 40px; padding: 8px 16px; font-size: 14px; }
 .statusBar a { color: #2563eb; }
 .linkButton { border: 0; background: transparent; color: #2563eb; cursor: pointer; font-size: 14px; padding: 0; }
+.switchSection { display: flex; flex-direction: column; gap: 8px; padding-top: 16px; border-top: 1px solid #8884; text-align: center; font-size: 14px; }
+.outlineLinkButton { padding: 12px; font-size: 16px; font-weight: bold; border: 2px solid #2563eb; border-radius: 6px; color: #2563eb; text-decoration: none; }
+.outlineLinkButton:hover { background: #2563eb1a; }

@@ -10,7 +10,7 @@ import styles from "./forms.module.css";
 
 /**
  * 画面上部のログイン状態表示。ログイン中はメールとログアウト、未ログインならリンクを出す。
- * 利益計算はログイン不要のため、ここは案内だけで画面を遮らない。
+ * 利益計算はログイン必須。未ログインの人はトップから /login へ送られるため、ここはリンクの案内を出す。
  * @returns バーのJSX
  */
 export function AuthStatusBar() {

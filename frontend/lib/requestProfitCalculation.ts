@@ -10,6 +10,7 @@ import { HTTP_STATUS, fetchJson } from "./apiClient";
 
 const PROFIT_CALCULATION_PATH = "/profit-calculations";
 const PROFIT_ERROR_MESSAGES: Record<number, string> = {
+  [HTTP_STATUS.unauthorized]: "ログインの有効期限が切れました。もう一度ログインしてください",
   [HTTP_STATUS.unprocessableContent]: "入力内容を確認してください(対応していない通貨の可能性があります)",
   [HTTP_STATUS.serviceUnavailable]: "為替レートを取得できませんでした。しばらくしてから試してください",
 };

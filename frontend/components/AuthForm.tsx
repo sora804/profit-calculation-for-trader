@@ -13,11 +13,11 @@ import { ErrorMessageList } from "./ErrorMessageList";
 import styles from "./forms.module.css";
 import { useFormSubmission } from "./useFormSubmission";
 
-type AuthModeText = { title: string; submit: string; otherLabel: string; otherPath: string };
+type AuthModeText = { title: string; submit: string; otherPrompt: string; otherLabel: string; otherPath: string };
 
 const MODE_TEXT: Record<AuthMode, AuthModeText> = {
-  login: { title: "ログイン", submit: "ログインする", otherLabel: "新規登録はこちら", otherPath: REGISTER_PATH },
-  register: { title: "新規登録", submit: "登録する", otherLabel: "ログインはこちら", otherPath: LOGIN_PATH },
+  login: { title: "ログイン", submit: "ログインする", otherPrompt: "はじめての方はこちら", otherLabel: "新規登録する", otherPath: REGISTER_PATH },
+  register: { title: "新規登録", submit: "登録する", otherPrompt: "登録済みの方はこちら", otherLabel: "ログイン画面へ", otherPath: LOGIN_PATH },
 };
 
 /**
@@ -69,7 +69,12 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       <button type="submit" className={styles.primaryButton} disabled={state.isSubmitting}>
         {state.isSubmitting ? "送信中..." : text.submit}
       </button>
-      <Link href={text.otherPath}>{text.otherLabel}</Link>
+
+      {/* もう一方の画面への案内。小さなリンクだと見落とされるため、区切り線と枠付きの大きなボタンにする */}
+      <div className={styles.switchSection}>
+        <p>{text.otherPrompt}</p>
+        <Link href={text.otherPath} className={styles.outlineLinkButton}>{text.otherLabel}</Link>
+      </div>
     </form>
   );
 }
