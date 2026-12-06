@@ -21,11 +21,17 @@ def create_profit_calculation(
     返り値: 利益と内訳(円)。為替取得失敗は503、未対応通貨は422
     """
     try:
-        breakdown = calculator.calculate(request.purchase.to_trade_block(), request.sale.to_trade_block())
+        breakdown = calculator.calculate(
+            request.purchase.to_trade_block(), request.sale.to_trade_block()
+        )
     except UnsupportedCurrencyError as error:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"対応していない通貨です: {error}") from error
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, f"対応していない通貨です: {error}"
+        ) from error
     except ExchangeRateUnavailableError as error:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "為替レートを取得できませんでした") from error
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE, "為替レートを取得できませんでした"
+        ) from error
 
     return ProfitResponse(
         profit_yen=breakdown.profit_yen,

@@ -18,14 +18,28 @@ def build_payload() -> dict:
     block = {"platform": "eBay", "payment_method": "card", "shipping_fee": "0"}
     return {
         "product_name": "カメラ",
-        "purchase": {**block, "country": "アメリカ", "currency": "usd", "unit_price": "10", "quantity": "2"},
-        "sale": {**block, "country": "日本", "currency": "JPY", "unit_price": "5000", "quantity": "2"},
+        "purchase": {
+            **block,
+            "country": "アメリカ",
+            "currency": "usd",
+            "unit_price": "10",
+            "quantity": "2",
+        },
+        "sale": {
+            **block,
+            "country": "日本",
+            "currency": "JPY",
+            "unit_price": "5000",
+            "quantity": "2",
+        },
     }
 
 
 @pytest.fixture
 def client():
-    app.dependency_overrides[get_exchange_rate_provider] = lambda: FakeExchangeRateProvider({"USD": Decimal(150)})
+    app.dependency_overrides[get_exchange_rate_provider] = lambda: (
+        FakeExchangeRateProvider({"USD": Decimal(150)})
+    )
     yield TestClient(app)
     app.dependency_overrides.clear()
 
@@ -37,12 +51,21 @@ def test_正常に計算して文字列の円を返す(client):
     assert body["sales_yen"] == "10000"
     assert body["purchase_yen"] == "3000"
     assert body["sale_country"] == "日本"
-    assert Decimal(body["profit_yen"]) == Decimal(10000) - Decimal(3000) - Decimal(body["expense_yen"])
+    assert Decimal(body["profit_yen"]) == Decimal(10000) - Decimal(3000) - Decimal(
+        body["expense_yen"]
+    )
 
 
 @pytest.mark.parametrize(
     ("path", "value"),
-    [("country", "ブラジル"), ("unit_price", "0"), ("quantity", "-1"), ("shipping_fee", "-1"), ("currency", "US"), ("platform", "")],
+    [
+        ("country", "ブラジル"),
+        ("unit_price", "0"),
+        ("quantity", "-1"),
+        ("shipping_fee", "-1"),
+        ("currency", "US"),
+        ("platform", ""),
+    ],
 )
 def test_不正な入力は422(client, path, value):
     payload = build_payload()
@@ -70,6 +93,9 @@ def test_為替が取れなければ503(client):
 def test_CORSで許可オリジンを返す(client):
     response = client.options(
         "/profit-calculations",
-        headers={"Origin": "http://localhost:3000", "Access-Control-Request-Method": "POST"},
+        headers={
+            "Origin": "http://localhost:3000",
+            "Access-Control-Request-Method": "POST",
+        },
     )
     assert response.headers["access-control-allow-origin"] == "http://localhost:3000"

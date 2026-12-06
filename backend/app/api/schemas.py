@@ -6,10 +6,26 @@ from pydantic import BaseModel, Field, field_validator
 from app.domain.trade_block import TradeBlock
 
 # 対応国(docs/definingRequirements.md)。フロントの lib/countries.ts と同じ並び
-SUPPORTED_COUNTRIES = frozenset({
-    "アメリカ", "日本", "イギリス", "オーストラリア", "中国", "台湾", "タイ", "ベトナム",
-    "インドネシア", "マレーシア", "シンガポール", "フィリピン", "ドイツ", "フランス", "イタリア", "スペイン",
-})
+SUPPORTED_COUNTRIES = frozenset(
+    {
+        "アメリカ",
+        "日本",
+        "イギリス",
+        "オーストラリア",
+        "中国",
+        "台湾",
+        "タイ",
+        "ベトナム",
+        "インドネシア",
+        "マレーシア",
+        "シンガポール",
+        "フィリピン",
+        "ドイツ",
+        "フランス",
+        "イタリア",
+        "スペイン",
+    }
+)
 CURRENCY_CODE_LENGTH = 3
 MAX_TEXT_LENGTH = 100
 
@@ -22,7 +38,9 @@ class TradeBlockSchema(BaseModel):
     """APIで受け取る仕入れ・販売の共通項目。"""
 
     country: str
-    currency: Annotated[str, Field(min_length=CURRENCY_CODE_LENGTH, max_length=CURRENCY_CODE_LENGTH)]
+    currency: Annotated[
+        str, Field(min_length=CURRENCY_CODE_LENGTH, max_length=CURRENCY_CODE_LENGTH)
+    ]
     platform: ShortText
     payment_method: ShortText
     unit_price: PositiveAmount

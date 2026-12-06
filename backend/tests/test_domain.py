@@ -13,7 +13,9 @@ D = Decimal
 USD_RATE = D("150")
 
 
-def make_block(currency: str, unit_price: str, quantity: str = "1", shipping: str = "0") -> TradeBlock:
+def make_block(
+    currency: str, unit_price: str, quantity: str = "1", shipping: str = "0"
+) -> TradeBlock:
     return TradeBlock("x", currency, "p", "m", D(unit_price), D(quantity), D(shipping))
 
 
@@ -27,7 +29,9 @@ class FailingProvider:
 
 
 def test_円ならレートを取得しない():
-    assert CurrencyConverter(FailingProvider()).convert_to_yen(D("100"), "JPY") == D("100")
+    assert CurrencyConverter(FailingProvider()).convert_to_yen(D("100"), "JPY") == D(
+        "100"
+    )
 
 
 def test_外貨を円に換算する():
@@ -47,7 +51,10 @@ def test_経費は各項目の合計():
 
 
 def test_利益計算_外貨仕入れ円販売():
-    calculator = ProfitCalculator(make_converter(), ExpenseCalculator(ExpenseRates(D("0.1"), D("0.1"), D("0"), D("0.02"))))
+    calculator = ProfitCalculator(
+        make_converter(),
+        ExpenseCalculator(ExpenseRates(D("0.1"), D("0.1"), D("0"), D("0.02"))),
+    )
     purchase = make_block("USD", "10", "2", "1")  # 仕入れ3000円、送料150円
     sale = make_block("JPY", "5000", "2", "500")  # 売り値10000円、送料500円
     result = calculator.calculate(purchase, sale)
@@ -59,7 +66,10 @@ def test_利益計算_外貨仕入れ円販売():
 
 
 def test_利益は赤字なら負():
-    calculator = ProfitCalculator(make_converter(), ExpenseCalculator(ExpenseRates(D("0"), D("0"), D("0"), D("0"))))
+    calculator = ProfitCalculator(
+        make_converter(),
+        ExpenseCalculator(ExpenseRates(D("0"), D("0"), D("0"), D("0"))),
+    )
     result = calculator.calculate(make_block("JPY", "1000"), make_block("JPY", "400"))
     assert result.profit_yen == D("-600")
 
@@ -71,4 +81,6 @@ def test_円未満は四捨五入して内訳の引き算が合う():
     )
     result = calculator.calculate(make_block("USD", "1"), make_block("JPY", "1000"))
     assert result.purchase_yen == D("151")  # 150.5 → 151
-    assert result.profit_yen == result.sales_yen - result.purchase_yen - result.expense_yen
+    assert (
+        result.profit_yen == result.sales_yen - result.purchase_yen - result.expense_yen
+    )

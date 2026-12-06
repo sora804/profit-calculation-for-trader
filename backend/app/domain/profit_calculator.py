@@ -29,7 +29,9 @@ def round_to_yen(amount: Decimal) -> Decimal:
 class ProfitCalculator:
     """利益 = 売り値 - 仕入れ値 - 経費 を計算する。"""
 
-    def __init__(self, converter: CurrencyConverter, expense_calculator: ExpenseCalculator) -> None:
+    def __init__(
+        self, converter: CurrencyConverter, expense_calculator: ExpenseCalculator
+    ) -> None:
         self._converter = converter
         self._expense_calculator = expense_calculator
 
@@ -40,8 +42,12 @@ class ProfitCalculator:
         返り値: 利益と内訳。各項目を先に丸め、画面上の引き算が合うようにする
         """
         # 円換算
-        purchase_yen = self._converter.convert_to_yen(purchase.calculate_total_price(), purchase.currency)
-        sales_yen = self._converter.convert_to_yen(sale.calculate_total_price(), sale.currency)
+        purchase_yen = self._converter.convert_to_yen(
+            purchase.calculate_total_price(), purchase.currency
+        )
+        sales_yen = self._converter.convert_to_yen(
+            sale.calculate_total_price(), sale.currency
+        )
         shipping_yen = self._converter.convert_to_yen(
             purchase.shipping_fee, purchase.currency
         ) + self._converter.convert_to_yen(sale.shipping_fee, sale.currency)

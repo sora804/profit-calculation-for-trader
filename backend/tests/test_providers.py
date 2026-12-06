@@ -10,7 +10,9 @@ from tests.conftest import FakeExchangeRateProvider
 
 
 def make_http_provider(handler) -> HttpExchangeRateProvider:
-    return HttpExchangeRateProvider(httpx.Client(transport=httpx.MockTransport(handler)))
+    return HttpExchangeRateProvider(
+        httpx.Client(transport=httpx.MockTransport(handler))
+    )
 
 
 def ok_handler(request: httpx.Request) -> httpx.Response:
@@ -33,7 +35,9 @@ def test_HTTPエラーや壊れた応答は取得不可():
     with pytest.raises(ExchangeRateUnavailableError):
         make_http_provider(lambda r: httpx.Response(500)).get_yen_per_unit("USD")
     with pytest.raises(ExchangeRateUnavailableError):
-        make_http_provider(lambda r: httpx.Response(200, json={"oops": 1})).get_yen_per_unit("USD")
+        make_http_provider(
+            lambda r: httpx.Response(200, json={"oops": 1})
+        ).get_yen_per_unit("USD")
 
 
 class CountingProvider:
