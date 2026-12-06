@@ -1,0 +1,42 @@
+// 仕入れ・販売で共通の入力項目(数値は入力欄の文字列のまま保持する。理由: 入力途中の空文字や小数点を壊さないため)
+export type TradeBlockInput = {
+  country: string;
+  currency: string;
+  platform: string;
+  paymentMethod: string;
+  unitPrice: string;
+  quantity: string;
+  shippingFee: string;
+};
+
+// 仕入れ入力。商品名が加わる
+export type PurchaseInput = TradeBlockInput & { productName: string };
+
+// 販売入力
+export type SaleInput = TradeBlockInput;
+
+// バックエンドへ送る形(snake_case。理由: FastAPI側のPython命名に合わせる)
+export type ProfitRequest = {
+  product_name: string;
+  purchase: TradeBlockPayload;
+  sale: TradeBlockPayload;
+};
+
+export type TradeBlockPayload = {
+  country: string;
+  currency: string;
+  platform: string;
+  payment_method: string;
+  unit_price: string;
+  quantity: string;
+  shipping_fee: string;
+};
+
+// バックエンドの計算結果。金額は円。Decimalは文字列で届く(JSONでの誤差を避けるため)
+export type ProfitResult = {
+  profit_yen: string;
+  sales_yen: string;
+  purchase_yen: string;
+  expense_yen: string;
+  sale_country: string;
+};
