@@ -40,3 +40,18 @@ export type ProfitResult = {
   expense_yen: string;
   sale_country: string;
 };
+
+// ログイン中のユーザー(バックエンドの /auth/me の返り値。パスワードは含まれない)
+export type AuthUser = {
+  id: number;
+  email: string;
+};
+
+// 認証画面の種類。API のパス(/auth/login, /auth/register)にもそのまま使う
+export type AuthMode = "login" | "register";
+
+// 認証画面の入力
+export type AuthCredentials = {
+  email: string;
+  password: string;
+};

@@ -6,8 +6,8 @@ import type {
   TradeBlockInput,
   TradeBlockPayload,
 } from "./types";
+import { buildApiUrl } from "./apiClient";
 
-const DEFAULT_API_BASE_URL = "http://localhost:8000";
 const PROFIT_CALCULATION_PATH = "/profit-calculations";
 
 /**
@@ -47,10 +47,8 @@ export function buildProfitRequest(purchase: PurchaseInput, sale: SaleInput): Pr
  * @returns 計算結果。HTTPエラー時はErrorを投げる
  */
 export async function requestProfitCalculation(request: ProfitRequest): Promise<ProfitResult> {
-  const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? DEFAULT_API_BASE_URL;
-
   // 送信
-  const response = await fetch(`${apiBaseUrl}${PROFIT_CALCULATION_PATH}`, {
+  const response = await fetch(buildApiUrl(PROFIT_CALCULATION_PATH), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     credentials: "include",

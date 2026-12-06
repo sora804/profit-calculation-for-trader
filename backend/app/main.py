@@ -3,6 +3,7 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.auth_router import router as auth_router
 from app.api.profit_router import router as profit_router
 
 DEFAULT_ALLOWED_ORIGINS = "http://localhost:3000"
@@ -25,6 +26,7 @@ def create_app() -> FastAPI:
         allow_headers=["Content-Type"],
     )
     app.include_router(profit_router)
+    app.include_router(auth_router)
     return app
 
 

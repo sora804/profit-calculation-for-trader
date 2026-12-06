@@ -11,3 +11,6 @@
 .profitAmount { font-size: 48px; font-weight: bold; }
 .breakdown { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; font-size: 18px; }
 .breakdown dd { text-align: right; }
+.statusBar { display: flex; justify-content: flex-end; align-items: center; gap: 16px; min-height: 40px; padding: 8px 16px; font-size: 14px; }
+.statusBar a { color: #2563eb; }
+.linkButton { border: 0; background: transparent; color: #2563eb; cursor: pointer; font-size: 14px; padding: 0; }

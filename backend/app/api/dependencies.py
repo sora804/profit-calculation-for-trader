@@ -1,15 +1,31 @@
+import os
+from dataclasses import dataclass
 from functools import lru_cache
 from typing import Annotated
 
 import httpx
-from fastapi import Depends
+from fastapi import Depends, HTTPException, Request, status
 
+from app.api.cookie_settings import CookieSettings
+from app.api.session_cookie_manager import SessionCookieManager
 from app.domain.currency_converter import CurrencyConverter
 from app.domain.exchange_rate import ExchangeRateProvider
 from app.domain.expense_calculator import ExpenseCalculator
+from app.domain.login_rate_limiter import LoginRateLimiter
+from app.domain.password_hasher import PasswordHasher
 from app.domain.profit_calculator import ProfitCalculator
+from app.domain.session_id_generator import SessionIdGenerator
+from app.domain.user import User
+from app.domain.user_authenticator import UserAuthenticator
+from app.domain.user_registrar import UserRegistrar
+from app.domain.user_repository import UserRepository
 from app.infra.cached_exchange_rate_provider import CachedExchangeRateProvider
 from app.infra.http_exchange_rate_provider import HttpExchangeRateProvider
+from app.infra.sqlite_database import SqliteDatabase
+from app.infra.sqlite_session_store import SqliteSessionStore
+from app.infra.sqlite_user_repository import SqliteUserRepository
+
+DEFAULT_DATABASE_PATH = "app.db"
 
 
 @lru_cache
@@ -26,3 +42,61 @@ def get_profit_calculator(
     provider: 為替レート取得元(Depends で注入) / 返り値: ProfitCalculator
     """
     return ProfitCalculator(CurrencyConverter(provider), ExpenseCalculator())
+
+
+@lru_cache
+def get_database() -> SqliteDatabase:
+    """DBを返す。保存先は環境変数 DATABASE_PATH(既定 app.db)。テストでは dependency_overrides で差し替える。"""
+    return SqliteDatabase(os.environ.get("DATABASE_PATH", DEFAULT_DATABASE_PATH))
+
+
+@lru_cache
+def get_login_rate_limiter() -> LoginRateLimiter:
+    """ログイン試行の制限器を返す。失敗回数を共有するためプロセス内で1つにする。"""
+    return LoginRateLimiter()
+
+
+@dataclass(frozen=True)
+class AuthServices:
+    """認証まわりの部品の束。理由: エンドポイントの引数を3つ以内に保つため。"""
+
+    registrar: UserRegistrar
+    authenticator: UserAuthenticator
+    session_cookie_manager: SessionCookieManager
+    user_repository: UserRepository
+
+
+def get_auth_services(
+    database: Annotated[SqliteDatabase, Depends(get_database)],
+    rate_limiter: Annotated[LoginRateLimiter, Depends(get_login_rate_limiter)],
+) -> AuthServices:
+    """
+    認証の部品を組み立てる。
+    database: DB(Depends) / rate_limiter: ログイン試行の制限器(Depends) / 返り値: AuthServices
+    """
+    user_repository = SqliteUserRepository(database)
+    password_hasher = PasswordHasher()
+    session_store = SqliteSessionStore(database, SessionIdGenerator())
+    return AuthServices(
+        registrar=UserRegistrar(user_repository, password_hasher),
+        authenticator=UserAuthenticator(user_repository, password_hasher, rate_limiter),
+        session_cookie_manager=SessionCookieManager(
+            session_store, CookieSettings.from_environment()
+        ),
+        user_repository=user_repository,
+    )
+
+
+def get_current_user(
+    request: Request,
+    services: Annotated[AuthServices, Depends(get_auth_services)],
+) -> User:
+    """
+    Cookieからログイン中のユーザーを返す。認証が要るエンドポイントで Depends する。
+    request: 要求 / services: 認証の部品(Depends) / 返り値: User。未ログインは401
+    """
+    user_id = services.session_cookie_manager.read_user_id(request)
+    user = services.user_repository.find_by_id(user_id) if user_id else None
+    if user is None:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "ログインしてください")
+    return user
