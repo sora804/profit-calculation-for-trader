@@ -1,10 +1,9 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends
 
 from app.api.dependencies import get_profit_calculator
 from app.api.schemas import ProfitRequest, ProfitResponse
-from app.domain.errors import ExchangeRateUnavailableError, UnsupportedCurrencyError
 from app.domain.profit_calculator import ProfitCalculator
 
 router = APIRouter()
@@ -18,21 +17,14 @@ def create_profit_calculation(
     """
     利益を計算して返す。
     request: 仕入れ・販売の入力 / calculator: 利益計算器(Depends)
-    返り値: 利益と内訳(円)。為替取得失敗は503、未対応通貨は422
+    返り値: 利益と内訳(円)。為替取得失敗は503、未対応通貨は422(error_handlers.py)
     """
-    try:
-        breakdown = calculator.calculate(
-            request.purchase.to_trade_block(), request.sale.to_trade_block()
-        )
-    except UnsupportedCurrencyError as error:
-        raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_CONTENT, f"対応していない通貨です: {error}"
-        ) from error
-    except ExchangeRateUnavailableError as error:
-        raise HTTPException(
-            status.HTTP_503_SERVICE_UNAVAILABLE, "為替レートを取得できませんでした"
-        ) from error
+    # 計算(ドメイン例外はHTTP応答へ変換される)
+    breakdown = calculator.calculate(
+        request.purchase.to_trade_block(), request.sale.to_trade_block()
+    )
 
+    # 応答の組み立て
     return ProfitResponse(
         profit_yen=breakdown.profit_yen,
         sales_yen=breakdown.sales_yen,

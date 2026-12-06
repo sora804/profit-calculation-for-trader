@@ -10,6 +10,7 @@ from app.domain.gmail_address_validator import GmailAddressValidator
 from app.domain.login_rate_limiter import MAX_FAILURES, WINDOW_SECONDS, LoginRateLimiter
 from app.domain.password_hasher import PasswordHasher
 from app.domain.session_id_generator import SessionIdGenerator
+from app.domain.session_store import SESSION_TTL_SECONDS
 from app.domain.user import User
 from app.domain.user_authenticator import UserAuthenticator
 from app.domain.user_registrar import UserRegistrar
@@ -198,3 +199,70 @@ def test_authenticate_blocks_after_repeated_failures_even_with_correct_password(
             authenticator.authenticate(EMAIL, "wrong")
     with pytest.raises(TooManyAttemptsError):
         authenticator.authenticate(EMAIL, PASSWORD)
+
+
+# --- ダミーハッシュの使い回し ---
+
+
+class CountingPasswordHasher(PasswordHasher):
+    def __init__(self) -> None:
+        self.hash_call_count = 0
+
+    def hash(self, password: str) -> str:
+        self.hash_call_count += 1
+        return super().hash(password)
+
+
+def test_dummy_hash_is_created_only_once_per_hasher():
+    hasher = CountingPasswordHasher()
+    assert hasher.dummy_hash == hasher.dummy_hash
+    assert hasher.hash_call_count == 1
+
+
+def test_dummy_hash_matches_no_realistic_password():
+    assert not PasswordHasher().verify(PASSWORD, PasswordHasher().dummy_hash)
+
+
+def test_building_authenticator_does_not_hash():
+    hasher = CountingPasswordHasher()
+    UserAuthenticator(InMemoryUserRepository(), hasher, LoginRateLimiter(FakeClock()))
+    assert hasher.hash_call_count == 0
+
+
+def test_unknown_email_uses_cached_dummy_hash_across_attempts():
+    hasher = CountingPasswordHasher()
+    authenticator = UserAuthenticator(
+        InMemoryUserRepository(), hasher, LoginRateLimiter(FakeClock())
+    )
+    for _ in range(2):
+        with pytest.raises(InvalidCredentialsError):
+            authenticator.authenticate("nobody@gmail.com", PASSWORD)
+    assert hasher.hash_call_count == 1
+
+
+# --- 時間の定数 ---
+
+
+def test_time_constants_are_derived_from_units():
+    assert SESSION_TTL_SECONDS == 7 * 24 * 60 * 60
+    assert WINDOW_SECONDS == 15 * 60
+
+
+# --- ログイン失敗記録のメモリ ---
+
+
+def test_limiter_forgets_keys_whose_failures_all_expired():
+    clock = FakeClock()
+    limiter = LoginRateLimiter(clock)
+    for index in range(100):
+        limiter.record_failure(f"user{index}@gmail.com")
+    clock.now += WINDOW_SECONDS + 1
+    limiter.record_failure("later@gmail.com")
+    assert list(limiter._failures) == ["later@gmail.com"]
+
+
+def test_limiter_keeps_keys_with_recent_failures():
+    limiter = LoginRateLimiter(FakeClock())
+    limiter.record_failure("a@gmail.com")
+    limiter.record_failure("b@gmail.com")
+    assert set(limiter._failures) == {"a@gmail.com", "b@gmail.com"}

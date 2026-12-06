@@ -1,8 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { requestLogout } from "@/lib/authApi";
+import { useState } from "react";
+import { performLogout } from "@/lib/performLogout";
+import { LOGIN_PATH, REGISTER_PATH } from "@/lib/routes";
 import { useAuth } from "./AuthProvider";
+import { ErrorMessageList } from "./ErrorMessageList";
 import styles from "./forms.module.css";
 
 /**
@@ -12,22 +15,21 @@ import styles from "./forms.module.css";
  */
 export function AuthStatusBar() {
   const { user, isLoading, setUser } = useAuth();
+  const [logoutErrorMessages, setLogoutErrorMessages] = useState<string[]>([]);
 
-  /** ログアウトを依頼し、成否にかかわらず画面は未ログイン表示にする(Cookieはサーバーが期限で無効にするため) */
+  /** ログアウトを依頼し、成功したときだけ未ログイン表示にする。失敗時はログイン表示のままエラーを出す(サーバーにセッションが残っている可能性があるため) */
   async function logout() {
-    try {
-      await requestLogout();
-    } finally {
-      setUser(null);
-    }
+    const outcome = await performLogout();
+    setLogoutErrorMessages(outcome.errorMessages);
+    if (outcome.hasSucceeded) setUser(null);
   }
 
   if (isLoading) return <nav className={styles.statusBar} aria-busy="true" />;
   if (user === null) {
     return (
       <nav className={styles.statusBar}>
-        <Link href="/login">ログイン</Link>
-        <Link href="/register">新規登録</Link>
+        <Link href={LOGIN_PATH}>ログイン</Link>
+        <Link href={REGISTER_PATH}>新規登録</Link>
       </nav>
     );
   }
@@ -35,6 +37,7 @@ export function AuthStatusBar() {
     <nav className={styles.statusBar}>
       <span>{user.email}</span>
       <button type="button" className={styles.linkButton} onClick={logout}>ログアウト</button>
+      <ErrorMessageList errorMessages={logoutErrorMessages} />
     </nav>
   );
 }

@@ -6,9 +6,22 @@ import type {
   TradeBlockInput,
   TradeBlockPayload,
 } from "./types";
-import { buildApiUrl } from "./apiClient";
+import { HTTP_STATUS, fetchJson } from "./apiClient";
 
 const PROFIT_CALCULATION_PATH = "/profit-calculations";
+const PROFIT_ERROR_MESSAGES: Record<number, string> = {
+  [HTTP_STATUS.unprocessableContent]: "入力内容を確認してください(対応していない通貨の可能性があります)",
+  [HTTP_STATUS.serviceUnavailable]: "為替レートを取得できませんでした。しばらくしてから試してください",
+};
+
+/**
+ * HTTPステータスから、画面に出す利益計算のエラー文を決める。
+ * @param status HTTPステータス
+ * @returns 画面に出す文。専用の文が無いステータスはステータス番号を添える
+ */
+export function describeProfitError(status: number): string {
+  return PROFIT_ERROR_MESSAGES[status] ?? `利益計算に失敗しました(HTTP ${status})`;
+}
 
 /**
  * 画面の共通項目をAPI送信用の形に変える。
@@ -48,16 +61,9 @@ export function buildProfitRequest(purchase: PurchaseInput, sale: SaleInput): Pr
  */
 export async function requestProfitCalculation(request: ProfitRequest): Promise<ProfitResult> {
   // 送信
-  const response = await fetch(buildApiUrl(PROFIT_CALCULATION_PATH), {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    credentials: "include",
-    body: JSON.stringify(request),
-  });
+  const response = await fetchJson(PROFIT_CALCULATION_PATH, "POST", request);
 
   // 失敗時は早期に例外
-  if (!response.ok) {
-    throw new Error(`利益計算に失敗しました(HTTP ${response.status})`);
-  }
+  if (!response.ok) throw new Error(describeProfitError(response.status));
   return (await response.json()) as ProfitResult;
 }

@@ -55,3 +55,9 @@ export type AuthCredentials = {
   email: string;
   password: string;
 };
+
+// 利益計算の登録画面の入力全体(仕入れと販売を1つにまとめ、画面部品へ渡す引数を減らす)
+export type ProfitFormValues = {
+  purchase: PurchaseInput;
+  sale: SaleInput;
+};

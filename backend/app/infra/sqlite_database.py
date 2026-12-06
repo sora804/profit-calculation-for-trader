@@ -1,4 +1,6 @@
 import sqlite3
+from collections.abc import Iterator
+from contextlib import contextmanager
 
 CREATE_USERS_TABLE = """
 CREATE TABLE IF NOT EXISTS users (
@@ -29,12 +31,22 @@ class SqliteDatabase:
         connection.execute("PRAGMA foreign_keys = ON")
         return connection
 
-    def _create_tables(self) -> None:
-        """users と sessions がなければ作る。"""
+    @contextmanager
+    def open_transaction(self) -> Iterator[sqlite3.Connection]:
+        """
+        接続を開き、正常終了でコミット・例外でロールバックし、最後に必ず閉じる。
+        理由: 「開く→トランザクション→閉じる」を各リポジトリに複製しないため。
+        返り値: 使用中の接続(with で受け取る)
+        """
         connection = self.connect()
         try:
             with connection:
-                connection.execute(CREATE_USERS_TABLE)
-                connection.execute(CREATE_SESSIONS_TABLE)
+                yield connection
         finally:
             connection.close()
+
+    def _create_tables(self) -> None:
+        """users と sessions がなければ作る。"""
+        with self.open_transaction() as connection:
+            connection.execute(CREATE_USERS_TABLE)
+            connection.execute(CREATE_SESSIONS_TABLE)

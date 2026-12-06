@@ -84,3 +84,28 @@ def test_円未満は四捨五入して内訳の引き算が合う():
     assert (
         result.profit_yen == result.sales_yen - result.purchase_yen - result.expense_yen
     )
+
+
+# --- ProfitCalculator の分割した部品 ---
+
+
+def test_round_breakdown_rounds_each_item_before_subtracting():
+    from app.domain.profit_calculator import YenAmounts, build_rounded_breakdown
+
+    amounts = YenAmounts(Decimal("100.4"), Decimal("200.4"), Decimal(0))
+    breakdown = build_rounded_breakdown(amounts, Decimal("50.4"))
+    assert (breakdown.sales_yen, breakdown.purchase_yen, breakdown.expense_yen) == (
+        Decimal(200),
+        Decimal(100),
+        Decimal(50),
+    )
+    assert breakdown.profit_yen == Decimal(50)
+
+
+def test_round_breakdown_rounds_half_up():
+    from app.domain.profit_calculator import YenAmounts, build_rounded_breakdown
+
+    amounts = YenAmounts(Decimal("0.5"), Decimal("1.5"), Decimal(0))
+    breakdown = build_rounded_breakdown(amounts, Decimal("0.5"))
+    assert breakdown.purchase_yen == Decimal(1)
+    assert breakdown.sales_yen == Decimal(2)

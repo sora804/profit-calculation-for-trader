@@ -1,9 +1,16 @@
 import type { NextConfig } from "next";
+import { buildSecurityHeaders } from "./lib/securityHeaders";
+
+const ALL_PATHS = "/:path*";
 
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  poweredByHeader: false, // 使用中のフレームワークを応答ヘッダーで教えないため
+  async headers() {
+    return [{ source: ALL_PATHS, headers: buildSecurityHeaders() }];
+  },
 };
 
 export default nextConfig;

@@ -4,8 +4,6 @@ from app.domain.password_hasher import PasswordHasher
 from app.domain.user import User
 from app.domain.user_repository import UserRepository
 
-DUMMY_PASSWORD = "dummy-password-for-timing"
-
 
 class UserAuthenticator:
     """メールとパスワードでユーザーを認証する。"""
@@ -19,8 +17,6 @@ class UserAuthenticator:
         self._user_repository = user_repository
         self._password_hasher = password_hasher
         self._rate_limiter = rate_limiter
-        # 存在しないメールでもハッシュ検証を行い、応答時間でメールの有無が分からないようにするため
-        self._dummy_hash = password_hasher.hash(DUMMY_PASSWORD)
 
     def authenticate(self, email: str, password: str) -> User:
         """
@@ -31,7 +27,8 @@ class UserAuthenticator:
         self._rate_limiter.ensure_not_blocked(email)
 
         user = self._user_repository.find_by_email(email)
-        stored_hash = user.password_hash if user else self._dummy_hash
+        # 存在しないメールもダミーのハッシュで検証し、応答時間を同じにする
+        stored_hash = user.password_hash if user else self._password_hasher.dummy_hash
         password_matches = self._password_hasher.verify(password, stored_hash)
 
         if user is None or not password_matches:

@@ -1,8 +1,9 @@
 from typing import Protocol
 
-SESSION_TTL_SECONDS = (
-    7 * 24 * 60 * 60
-)  # 7日。毎回の再ログインを避けつつ、盗まれた場合の有効期間を限るため
+from app.domain.time_units import SECONDS_PER_DAY
+
+SESSION_TTL_DAYS = 7  # 毎回の再ログインを避けつつ、盗まれた場合の有効期間を限るため
+SESSION_TTL_SECONDS = SESSION_TTL_DAYS * SECONDS_PER_DAY
 
 
 class SessionStore(Protocol):

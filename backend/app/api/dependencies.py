@@ -1,4 +1,3 @@
-import os
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Annotated
@@ -6,6 +5,7 @@ from typing import Annotated
 import httpx
 from fastapi import Depends, HTTPException, Request, status
 
+from app.api.app_settings import AppSettings
 from app.api.cookie_settings import CookieSettings
 from app.api.session_cookie_manager import SessionCookieManager
 from app.domain.currency_converter import CurrencyConverter
@@ -24,8 +24,6 @@ from app.infra.http_exchange_rate_provider import HttpExchangeRateProvider
 from app.infra.sqlite_database import SqliteDatabase
 from app.infra.sqlite_session_store import SqliteSessionStore
 from app.infra.sqlite_user_repository import SqliteUserRepository
-
-DEFAULT_DATABASE_PATH = "app.db"
 
 
 @lru_cache
@@ -47,13 +45,24 @@ def get_profit_calculator(
 @lru_cache
 def get_database() -> SqliteDatabase:
     """DBを返す。保存先は環境変数 DATABASE_PATH(既定 app.db)。テストでは dependency_overrides で差し替える。"""
-    return SqliteDatabase(os.environ.get("DATABASE_PATH", DEFAULT_DATABASE_PATH))
+    return SqliteDatabase(AppSettings.from_environment().database_path)
 
 
 @lru_cache
 def get_login_rate_limiter() -> LoginRateLimiter:
     """ログイン試行の制限器を返す。失敗回数を共有するためプロセス内で1つにする。"""
     return LoginRateLimiter()
+
+
+@lru_cache
+def get_password_hasher() -> PasswordHasher:
+    """
+    パスワードのハッシュ器を返す。プロセス内で1つにして、ダミーハッシュを使い回す。
+    理由: リクエストごとに作るとscryptの計算が毎回走るため。ここで先に作り、初回の遅れが応答時間の差にならないようにする。
+    """
+    password_hasher = PasswordHasher()
+    _ = password_hasher.dummy_hash  # 先に計算してキャッシュさせる
+    return password_hasher
 
 
 @dataclass(frozen=True)
@@ -69,19 +78,22 @@ class AuthServices:
 def get_auth_services(
     database: Annotated[SqliteDatabase, Depends(get_database)],
     rate_limiter: Annotated[LoginRateLimiter, Depends(get_login_rate_limiter)],
+    password_hasher: Annotated[PasswordHasher, Depends(get_password_hasher)],
 ) -> AuthServices:
     """
     認証の部品を組み立てる。
-    database: DB(Depends) / rate_limiter: ログイン試行の制限器(Depends) / 返り値: AuthServices
+    database: DB(Depends) / rate_limiter: ログイン試行の制限器(Depends) / password_hasher: ハッシュ器(Depends)
+    返り値: AuthServices
     """
+    # 保存先の部品
     user_repository = SqliteUserRepository(database)
-    password_hasher = PasswordHasher()
     session_store = SqliteSessionStore(database, SessionIdGenerator())
     return AuthServices(
         registrar=UserRegistrar(user_repository, password_hasher),
         authenticator=UserAuthenticator(user_repository, password_hasher, rate_limiter),
         session_cookie_manager=SessionCookieManager(
-            session_store, CookieSettings.from_environment()
+            session_store,
+            CookieSettings.from_app_settings(AppSettings.from_environment()),
         ),
         user_repository=user_repository,
     )

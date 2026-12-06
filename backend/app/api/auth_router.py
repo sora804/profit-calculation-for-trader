@@ -1,14 +1,9 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, Request, Response, status
 
 from app.api.auth_schemas import LoginRequest, RegisterRequest, UserResponse
 from app.api.dependencies import AuthServices, get_auth_services, get_current_user
-from app.domain.errors import (
-    DuplicateEmailError,
-    InvalidCredentialsError,
-    TooManyAttemptsError,
-)
 from app.domain.user import User
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -30,13 +25,9 @@ def register(
     """
     新規登録し、そのままログイン状態にする。
     payload: メールとパスワード / response: Cookieを付ける応答 / services: 認証の部品
-    返り値: 登録したユーザー。登録済みなら409
+    返り値: 登録したユーザー。登録済みなら409(error_handlers.py)
     """
-    try:
-        user = services.registrar.register(payload.email, payload.password)
-    except DuplicateEmailError as error:
-        raise HTTPException(status.HTTP_409_CONFLICT, "登録できませんでした") from error
-
+    user = services.registrar.register(payload.email, payload.password)
     services.session_cookie_manager.start_session(response, user.id)
     return build_user_response(user)
 
@@ -50,20 +41,9 @@ def login(
     """
     ログインしてセッションCookieを発行する。
     payload: メールとパスワード / response: Cookieを付ける応答 / services: 認証の部品
-    返り値: ユーザー。違えば401(どちらが違うかは言わない)、失敗が多ければ429
+    返り値: ユーザー。違えば401(どちらが違うかは言わない)、失敗が多ければ429(error_handlers.py)
     """
-    try:
-        user = services.authenticator.authenticate(payload.email, payload.password)
-    except InvalidCredentialsError as error:
-        raise HTTPException(
-            status.HTTP_401_UNAUTHORIZED, "メールアドレスまたはパスワードが違います"
-        ) from error
-    except TooManyAttemptsError as error:
-        raise HTTPException(
-            status.HTTP_429_TOO_MANY_REQUESTS,
-            "失敗が続いたため、しばらくしてから試してください",
-        ) from error
-
+    user = services.authenticator.authenticate(payload.email, payload.password)
     services.session_cookie_manager.start_session(response, user.id)
     return build_user_response(user)
 

@@ -3,6 +3,7 @@
 import { SUPPORTED_COUNTRIES, findCurrencyByCountry } from "@/lib/countries";
 import type { TradeBlockInput } from "@/lib/types";
 import styles from "./forms.module.css";
+import { TextField } from "./TextField";
 
 type TradeBlockFieldsProps<T extends TradeBlockInput> = {
   value: T;
@@ -40,30 +41,12 @@ export function TradeBlockFields<T extends TradeBlockInput>(props: TradeBlockFie
           ))}
         </select>
       </label>
-      <label className={styles.field}>
-        通貨
-        <input value={value.currency} onChange={(event) => updateField("currency", event.target.value)} />
-      </label>
-      <label className={styles.field}>
-        {priceLabel}
-        <input inputMode="decimal" value={value.unitPrice} onChange={(event) => updateField("unitPrice", event.target.value)} />
-      </label>
-      <label className={styles.field}>
-        数量
-        <input inputMode="decimal" value={value.quantity} onChange={(event) => updateField("quantity", event.target.value)} />
-      </label>
-      <label className={styles.field}>
-        プラットフォーム
-        <input value={value.platform} onChange={(event) => updateField("platform", event.target.value)} />
-      </label>
-      <label className={styles.field}>
-        {paymentLabel}
-        <input value={value.paymentMethod} onChange={(event) => updateField("paymentMethod", event.target.value)} />
-      </label>
-      <label className={styles.field}>
-        送料
-        <input inputMode="decimal" value={value.shippingFee} onChange={(event) => updateField("shippingFee", event.target.value)} />
-      </label>
+      <TextField label="通貨" value={value.currency} onChange={(text) => updateField("currency", text)} />
+      <TextField label={priceLabel} value={value.unitPrice} onChange={(text) => updateField("unitPrice", text)} inputMode="decimal" />
+      <TextField label="数量" value={value.quantity} onChange={(text) => updateField("quantity", text)} inputMode="decimal" />
+      <TextField label="プラットフォーム" value={value.platform} onChange={(text) => updateField("platform", text)} />
+      <TextField label={paymentLabel} value={value.paymentMethod} onChange={(text) => updateField("paymentMethod", text)} />
+      <TextField label="送料" value={value.shippingFee} onChange={(text) => updateField("shippingFee", text)} inputMode="decimal" />
     </>
   );
 }

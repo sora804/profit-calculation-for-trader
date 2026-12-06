@@ -22,10 +22,34 @@ class HttpExchangeRateProvider:
         currency: 通貨コード / 返り値: 円(Decimal)
         """
         rates = self._fetch_rates_per_yen()
-        rate_per_yen = rates.get(currency)
-        if rate_per_yen is None or rate_per_yen <= 0:
+        raw_rate = rates.get(currency)
+        if raw_rate is None:
+            raise UnsupportedCurrencyError(currency)
+
+        # 外部APIの値を信用しすぎない(NaN・無限大・数値以外は取得失敗として扱う)
+        rate_per_yen = self._parse_rate(raw_rate)
+        if rate_per_yen <= 0:
             raise UnsupportedCurrencyError(currency)
         return Decimal(1) / rate_per_yen
+
+    def _parse_rate(self, raw_rate: object) -> Decimal:
+        """
+        raw_rate: APIが返したレートの値 / 返り値: 有限のDecimal
+        数値でない・NaN・無限大は ExchangeRateUnavailableError
+        """
+        is_number = isinstance(raw_rate, (int, float, Decimal)) and not isinstance(
+            raw_rate, bool
+        )
+        if not is_number:
+            raise ExchangeRateUnavailableError(
+                f"レートが数値ではありません: {raw_rate!r}"
+            )
+        rate = Decimal(raw_rate)
+        if not rate.is_finite():
+            raise ExchangeRateUnavailableError(
+                f"レートが有限ではありません: {raw_rate!r}"
+            )
+        return rate
 
     def _fetch_rates_per_yen(self) -> dict[str, Decimal]:
         """

@@ -1,0 +1,7 @@
+{
+  "minPasswordLength": 10,
+  "maxPasswordLength": 128,
+  "gmailPatternCore": "[a-z0-9._%+-]+@gmail\\.com",
+  "acceptedEmails": ["taro@gmail.com", "a.b+c@gmail.com", " Taro@Gmail.com "],
+  "rejectedEmails": ["", "a@example.com", "@gmail.com", "a@gmail.com.evil.com", "evil@gmail.com@x.com", "a b@gmail.com", "a@gmail.co"]
+}

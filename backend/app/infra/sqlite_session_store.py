@@ -1,4 +1,5 @@
 import hashlib
+import sqlite3
 import time
 from collections.abc import Callable
 
@@ -26,44 +27,37 @@ class SqliteSessionStore:
     def create(self, user_id: int) -> str:
         """user_id: ユーザーID / 返り値: Cookieに入れるセッションID。期限切れの行も掃除する"""
         session_id = self._id_generator.generate()
-        expires_at = self._clock() + SESSION_TTL_SECONDS
-        connection = self._database.connect()
-        try:
-            with connection:
-                connection.execute(
-                    "DELETE FROM sessions WHERE expires_at <= ?", (self._clock(),)
-                )
-                connection.execute(
-                    "INSERT INTO sessions (session_hash, user_id, expires_at) VALUES (?, ?, ?)",
-                    (self._hash(session_id), user_id, expires_at),
-                )
-        finally:
-            connection.close()
+        now = self._clock()
+
+        # 期限切れの掃除と新規登録を同じトランザクションで行う
+        with self._database.open_transaction() as connection:
+            self._delete_expired(connection, now)
+            connection.execute(
+                "INSERT INTO sessions (session_hash, user_id, expires_at) VALUES (?, ?, ?)",
+                (self._hash(session_id), user_id, now + SESSION_TTL_SECONDS),
+            )
         return session_id
 
     def find_user_id(self, session_id: str) -> int | None:
         """session_id: Cookieのセッションid / 返り値: ユーザーID。無い・期限切れは None"""
-        connection = self._database.connect()
-        try:
+        with self._database.open_transaction() as connection:
             row = connection.execute(
                 "SELECT user_id FROM sessions WHERE session_hash = ? AND expires_at > ?",
                 (self._hash(session_id), self._clock()),
             ).fetchone()
-        finally:
-            connection.close()
         return row[0] if row else None
 
     def delete(self, session_id: str) -> None:
         """session_id: 削除するセッションID(存在しなくてもエラーにしない)"""
-        connection = self._database.connect()
-        try:
-            with connection:
-                connection.execute(
-                    "DELETE FROM sessions WHERE session_hash = ?",
-                    (self._hash(session_id),),
-                )
-        finally:
-            connection.close()
+        with self._database.open_transaction() as connection:
+            connection.execute(
+                "DELETE FROM sessions WHERE session_hash = ?",
+                (self._hash(session_id),),
+            )
+
+    def _delete_expired(self, connection: sqlite3.Connection, now: float) -> None:
+        """connection: 使用中の接続 / now: 現在時刻 / 期限が now 以前の行を消す"""
+        connection.execute("DELETE FROM sessions WHERE expires_at <= ?", (now,))
 
     def _hash(self, session_id: str) -> str:
         """session_id: セッションID / 返り値: SHA-256の16進文字列"""

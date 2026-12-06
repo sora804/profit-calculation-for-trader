@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import secrets
+from functools import cached_property
 
 SCRYPT_COST = 2**14  # メモリと時間のコスト。総当たりを遅くするため
 SCRYPT_BLOCK_SIZE = 8
@@ -9,10 +10,20 @@ SALT_BYTES = 16
 HASH_BYTES = 32
 SCHEME_NAME = "scrypt"
 SEPARATOR = "$"
+DUMMY_PASSWORD = "dummy-password-for-timing"
 
 
 class PasswordHasher:
     """パスワードをscryptでハッシュ化・検証する。理由: 標準ライブラリだけで、遅いハッシュが使えるため。"""
+
+    @cached_property
+    def dummy_hash(self) -> str:
+        """
+        存在しないメールの照合に使うダミーのハッシュ。
+        理由: 存在しないメールでも検証を行い、応答時間でメールの有無が分からないようにするため。
+        インスタンスごとに1回だけ作る(リクエストごとに作ると毎回scryptの時間がかかる)。
+        """
+        return self.hash(DUMMY_PASSWORD)
 
     def hash(self, password: str) -> str:
         """password: 平文 / 返り値: "scrypt$salt$hash"(16進)。同じ平文でも毎回違う値になる"""

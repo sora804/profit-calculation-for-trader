@@ -1,8 +1,5 @@
+import { GMAIL_PATTERN, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "./authRules";
 import type { AuthCredentials, AuthMode } from "./types";
-
-const MIN_PASSWORD_LENGTH = 10; // バックエンド(auth_schemas.py)と同じ値
-const MAX_PASSWORD_LENGTH = 128;
-const GMAIL_PATTERN = /^[a-z0-9._%+-]+@gmail\.com$/;
 
 /**
  * 認証画面の入力を検証する。サーバー側でも検証するが、往復せずに早く知らせるため。

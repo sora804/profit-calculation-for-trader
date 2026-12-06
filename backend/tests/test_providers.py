@@ -75,3 +75,32 @@ def test_失敗はキャッシュしない():
         cached.get_yen_per_unit("USD")
     with pytest.raises(UnsupportedCurrencyError):
         cached.get_yen_per_unit("USD")
+
+
+# --- 外部APIの異常な値 ---
+
+
+@pytest.mark.parametrize("raw_rate", ["NaN", "Infinity", '"abc"', "true", "null"])
+def test_異常なレートは取得不可(raw_rate):
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, content=f'{{"rates": {{"USD": {raw_rate}}}}}')
+
+    provider = make_http_provider(handler)
+    with pytest.raises((ExchangeRateUnavailableError, UnsupportedCurrencyError)):
+        provider.get_yen_per_unit("USD")
+
+
+@pytest.mark.parametrize("raw_rate", ["NaN", "Infinity", '"abc"', "true"])
+def test_NaNや数値以外は未対応ではなく取得不可(raw_rate):
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, content=f'{{"rates": {{"USD": {raw_rate}}}}}')
+
+    with pytest.raises(ExchangeRateUnavailableError):
+        make_http_provider(handler).get_yen_per_unit("USD")
+
+
+def test_整数のレートも使える():
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"rates": {"USD": 2}})
+
+    assert make_http_provider(handler).get_yen_per_unit("USD") == Decimal("0.5")

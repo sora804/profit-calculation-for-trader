@@ -27,10 +27,18 @@ SUPPORTED_COUNTRIES = frozenset(
     }
 )
 CURRENCY_CODE_LENGTH = 3
+MAX_AMOUNT_DIGITS = 18  # 桁あふれによる計算の異常を防ぐため
+AMOUNT_DECIMAL_PLACES = 4  # 為替換算後の端数を円に丸める前に保つ精度
 MAX_TEXT_LENGTH = 100
 
-PositiveAmount = Annotated[Decimal, Field(gt=0, max_digits=18, decimal_places=4)]
-NonNegativeAmount = Annotated[Decimal, Field(ge=0, max_digits=18, decimal_places=4)]
+PositiveAmount = Annotated[
+    Decimal,
+    Field(gt=0, max_digits=MAX_AMOUNT_DIGITS, decimal_places=AMOUNT_DECIMAL_PLACES),
+]
+NonNegativeAmount = Annotated[
+    Decimal,
+    Field(ge=0, max_digits=MAX_AMOUNT_DIGITS, decimal_places=AMOUNT_DECIMAL_PLACES),
+]
 ShortText = Annotated[str, Field(min_length=1, max_length=MAX_TEXT_LENGTH)]
 
 

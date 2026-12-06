@@ -16,17 +16,14 @@ class SqliteUserRepository:
         ユーザーを保存する。
         email: 正規化済みメール / password_hash: ハッシュ / 返り値: 保存した User。重複は DuplicateEmailError
         """
-        connection = self._database.connect()
         try:
-            with connection:
+            with self._database.open_transaction() as connection:
                 cursor = connection.execute(
                     "INSERT INTO users (email, password_hash) VALUES (?, ?)",
                     (email, password_hash),
                 )
         except sqlite3.IntegrityError as error:
             raise DuplicateEmailError(email) from error
-        finally:
-            connection.close()
         return User(id=cursor.lastrowid, email=email, password_hash=password_hash)
 
     def find_by_email(self, email: str) -> User | None:
@@ -43,9 +40,6 @@ class SqliteUserRepository:
 
     def _find_one(self, query: str, parameter: str | int) -> User | None:
         """query: 1件を引くSQL / parameter: 条件値 / 返り値: User または None"""
-        connection = self._database.connect()
-        try:
+        with self._database.open_transaction() as connection:
             row = connection.execute(query, (parameter,)).fetchone()
-        finally:
-            connection.close()
         return User(*row) if row else None
