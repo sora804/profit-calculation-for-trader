@@ -99,15 +99,19 @@ Requirements: Python 3.13+, [uv](https://docs.astral.sh/uv/), Node.js, internet 
 ```bash
 # Terminal 1: backend (:8000)
 cd backend
+cp .env.example .env   # first time only
 uv run python -m uvicorn app.main:app --reload
 
 # Terminal 2: frontend (:3000)
 cd frontend
+cp .env.example .env   # first time only
 npm install
 npm run dev
 ```
 
 Open http://localhost:3000 and sign up. Profit calculation needs login.
+
+Both apps load `.env` in their own folder at startup, so no extra command option is needed. Variables already set in the environment take priority, so production settings are not overwritten.
 
 | Environment variable | Where | Default |
 |---|---|---|

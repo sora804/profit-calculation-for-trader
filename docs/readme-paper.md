@@ -100,15 +100,19 @@
 ```bash
 # ターミナル1: バックエンド(:8000)
 cd backend
+cp .env.example .env   # 初回のみ
 uv run python -m uvicorn app.main:app --reload
 
 # ターミナル2: フロントエンド(:3000)
 cd frontend
+cp .env.example .env   # 初回のみ
 npm install
 npm run dev
 ```
 
 http://localhost:3000 を開き、新規登録してから入力します。利益計算にはログインが必要です。
+
+起動時に各フォルダの `.env` を自動で読み込むため、コマンドの追加指定は不要です。本番の設定を上書きしないよう、設定済みの環境変数が優先されます。
 
 | 環境変数 | 設定先 | 既定値 |
 |---|---|---|

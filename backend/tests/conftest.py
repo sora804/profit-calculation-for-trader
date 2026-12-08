@@ -1,6 +1,10 @@
+import os
 from decimal import Decimal
 
 from app.domain.errors import UnsupportedCurrencyError
+
+# 開発者の .env でテスト結果が変わらないよう、読み込みを止める(app.main の読み込み前に必要)
+os.environ["PYTHON_DOTENV_DISABLED"] = "1"
 
 
 class FakeExchangeRateProvider:
