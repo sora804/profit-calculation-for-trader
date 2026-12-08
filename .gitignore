@@ -1,3 +1,6 @@
 # 秘密情報を含むため、.env系はGitに入れない(見本の .env.example だけ共有する)
 .env*
 !.env.example
+
+# 個人の作業メモ。公開しないため
+todo.md

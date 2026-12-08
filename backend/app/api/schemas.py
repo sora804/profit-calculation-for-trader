@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from app.domain.trade_block import TradeBlock
 
-# 対応国(docs/definingRequirements.md)。フロントの lib/countries.ts と同じ並び
+# 対応国(docs-JA/definingRequirements.md)。フロントの lib/countries.ts と同じ並び
 SUPPORTED_COUNTRIES = frozenset(
     {
         "アメリカ",

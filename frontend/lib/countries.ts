@@ -1,6 +1,6 @@
 export type SupportedCountry = { name: string; currency: string };
 
-// 対応国と通貨(出典: docs/definingRequirements.md の「対応する国」)
+// 対応国と通貨(出典: docs-JA/definingRequirements.md の「対応する国」)
 export const SUPPORTED_COUNTRIES: readonly SupportedCountry[] = [
   { name: "アメリカ", currency: "USD" },
   { name: "日本", currency: "JPY" },

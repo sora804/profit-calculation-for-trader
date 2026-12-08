@@ -2,7 +2,7 @@
 
 A web app for traders who buy and sell abroad. Enter purchase and sale details. The app converts foreign currency to yen and shows your **profit = sales − purchase cost − expenses**. This is a personal portfolio project.
 
-Japanese version: [docs/readme-paper.md](docs/readme-paper.md)
+Japanese version: [docs-JA/readme-paper.md](docs-JA/readme-paper.md)
 
 The calculation lives in a backend API, and the screen only handles input and display. Reason: the UI can change, and the calculation can still be reused.
 
@@ -71,10 +71,10 @@ I wrote requirements and a design document before coding, and recorded the reaso
 | Money type | `Decimal` (rates are parsed from strings) | Avoid `float` errors |
 | Failures | Separate exceptions, mapped to 503 and 422 | The screen can react to each cause |
 | Open questions | Listed with options in the design doc | Unknowns are visible and can be decided later |
-| Login | Session cookie, not JWT. Email stored as plain text, not hashed | A session can be revoked on the server. A hashed email could not receive password reset mail. Open issues are in [tood.md](tood.md) |
+| Login | Session cookie, not JWT. Email stored as plain text, not hashed | A session can be revoked on the server. A hashed email could not receive password reset mail. Open issues are in the [design doc](docs-EN/designDocument.md) |
 | CORS | `ALLOWED_ORIGINS` rejects `*` | Cookie auth with a wildcard origin lets other sites act as the user |
 
-Docs (written in Japanese): [requirements](docs/definingRequirements.md), [design](docs/designDocument.md), [architecture](docs/architecture.md), [tech choices](docs/tech.md)
+Docs: [requirements](docs-EN/definingRequirements.md), [design](docs-EN/designDocument.md), [architecture](docs-EN/architecture.md), [tech choices](docs-EN/tech.md). Japanese originals are in [docs-JA](docs-JA/).
 
 ## API
 
@@ -137,9 +137,9 @@ cd frontend && npm test
 
 ## Not Built Yet
 
-See [docs/definingRequirements.md](docs/definingRequirements.md) and [tood.md](tood.md).
+See [docs-EN/definingRequirements.md](docs-EN/definingRequirements.md) and [docs-EN/designDocument.md](docs-EN/designDocument.md).
 
-- Password reset (needs a mail sender; see [tood.md](tood.md))
+- Password reset (needs a mail sender; see the [design doc](docs-EN/designDocument.md))
 - Email ownership check at sign up
 - Saving results to a spreadsheet (CSV)
 - Saving and viewing history

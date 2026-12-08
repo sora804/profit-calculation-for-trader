@@ -42,7 +42,7 @@
 | 依存管理 | uv / npm | 再現性のあるロックファイル運用 |
 | DB | SQLite | ユーザーとセッションを、追加サーバーなしで保存できる |
 
-詳細は [docs/tech.md](docs/tech.md) を参照してください。
+詳細は [tech.md](tech.md) を参照してください。
 
 ## アーキテクチャ
 
@@ -61,7 +61,7 @@
 
 - 依存の向き: domainは他の層をimportしない。為替取得はdomain側のインターフェース(`ExchangeRateProvider`、Protocol)越しに呼び、infraがそれを実装する。`api/dependencies.py` が依存性注入で組み立てる。
 - この形にした理由: 為替APIをテスト用の偽物に差し替え、外部通信なしでロジックだけを検証できるようにするため。
-- 設計の詳細は [docs/designDocument.md](docs/designDocument.md) と [docs/architecture.md](docs/architecture.md) にあります。
+- 設計の詳細は [designDocument.md](designDocument.md) と [architecture.md](architecture.md) にあります。
 
 ## 設計判断
 
@@ -73,8 +73,8 @@
 | 為替APIの扱い | 取得処理を差し替え可能にし(依存性注入)、キャッシュを別クラスで被せる | 外部APIなしでテストでき、API呼び出し回数も減らせる |
 | 金額の型 | `Decimal`(為替レートも文字列から変換) | `float` の誤差を避けるため |
 | 失敗の扱い | 為替取得失敗と未対応通貨を別の例外にし、503/422へ変換 | 原因ごとに画面側の対応を変えられる |
-| 未確定事項 | [設計書](docs/designDocument.md)の「未決定事項」に選択肢つきで列挙 | 決めていないことを隠さず、後で判断できるようにするため |
-| 認証 | JWTでなくセッションCookie。メールはハッシュ化せず保存 | サーバー側で失効できるため。ハッシュ化すると再設定メールを送れないため。残る論点は[tood.md](tood.md) |
+| 未確定事項 | [設計書](designDocument.md)の「未決定事項」に選択肢つきで列挙 | 決めていないことを隠さず、後で判断できるようにするため |
+| 認証 | JWTでなくセッションCookie。メールはハッシュ化せず保存 | サーバー側で失効できるため。ハッシュ化すると再設定メールを送れないため。残る論点は[設計書](designDocument.md) |
 | CORS | `ALLOWED_ORIGINS` に `*` は指定不可 | Cookie認証でワイルドカードを許すと、他サイトから操作されるため |
 
 ## API
@@ -138,9 +138,9 @@ cd frontend && npm test
 
 ## 今後の予定
 
-要件には含まれていますが未実装です。方針は [docs/definingRequirements.md](docs/definingRequirements.md) と [tood.md](tood.md) にあります。
+要件には含まれていますが未実装です。方針は [definingRequirements.md](definingRequirements.md) と [designDocument.md](designDocument.md) にあります。
 
-- パスワード再設定(メール送信手段の決定が必要。[tood.md](tood.md))
+- パスワード再設定(メール送信手段の決定が必要。[設計書](designDocument.md))
 - 新規登録時のメール所有確認
 - 計算結果のスプレッドシート(CSV)記録
 - 計算結果の保存と履歴

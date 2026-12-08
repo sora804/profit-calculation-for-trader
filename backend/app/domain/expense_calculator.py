@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from decimal import Decimal
 
-# 暫定の既定率。出典なしの仮置き(docs/designDocument.md 未決定事項「経費の率」)。
+# 暫定の既定率。出典なしの仮置き(docs-JA/designDocument.md 未決定事項「経費の率」)。
 # 確定したらここだけ差し替える。
 DEFAULT_CUSTOMS_RATE = Decimal("0.05")
 DEFAULT_PLATFORM_FEE_RATE = Decimal("0.10")
