@@ -37,10 +37,11 @@ class HttpExchangeRateProvider:
         raw_rate: APIが返したレートの値 / 返り値: 有限のDecimal
         数値でない・NaN・無限大は ExchangeRateUnavailableError
         """
-        is_number = isinstance(raw_rate, (int, float, Decimal)) and not isinstance(
-            raw_rate, bool
-        )
-        if not is_number:
+        # 数値かを確認(条件を変数に入れると型チェッカーが型を絞れないため、ifに直接書く)
+        # boolはintの派生型なので個別に除外
+        if isinstance(raw_rate, bool) or not isinstance(
+            raw_rate, (int, float, Decimal)
+        ):
             raise ExchangeRateUnavailableError(
                 f"レートが数値ではありません: {raw_rate!r}"
             )
