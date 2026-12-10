@@ -33,6 +33,8 @@ class ExpenseCalculator:
     """経費(送料・関税・プラットフォーム手数料・決済手数料・為替手数料)の合計を求める。"""
 
     def __init__(self, rates: ExpenseRates | None = None) -> None:
+        """rates: 経費の率。省略時は既定率"""
+
         self._rates = rates or ExpenseRates()
 
     def calculate_total_expense(self, base: ExpenseBase) -> Decimal:
@@ -41,6 +43,7 @@ class ExpenseCalculator:
         base: 経費計算の元になる円金額
         返り値: 送料+関税(仕入れ値基準)+プラットフォーム手数料+決済手数料(売り値基準)+為替手数料
         """
+
         customs = base.purchase_yen * self._rates.customs
         platform_fee = base.sales_yen * self._rates.platform_fee
         payment_fee = base.sales_yen * self._rates.payment_fee

@@ -14,6 +14,7 @@ class GmailAddressValidator:
         前後の空白を除き小文字にして、Gmailか検査する。
         email: 入力されたメール / 返り値: 正規化したメール。不正なら InvalidEmailError
         """
+
         normalized = email.strip().lower()
         if len(normalized) > MAX_EMAIL_LENGTH:
             raise InvalidEmailError("メールアドレスが長すぎます")

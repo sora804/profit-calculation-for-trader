@@ -162,7 +162,9 @@ def build_services():
 def test_registered_password_is_stored_hashed():
     registrar, _, repository = build_services()
     registrar.register(EMAIL, PASSWORD)
-    assert repository.find_by_email(EMAIL).password_hash != PASSWORD
+    stored_user = repository.find_by_email(EMAIL)
+    assert stored_user is not None
+    assert stored_user.password_hash != PASSWORD
 
 
 def test_register_rejects_duplicate_email():

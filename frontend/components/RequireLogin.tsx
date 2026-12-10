@@ -17,6 +17,7 @@ export function RequireLogin({ children }: { children: ReactNode }) {
   const { user, isLoading } = useAuth();
   const accessDecision = decideAccess(isLoading, user);
 
+  // 未ログインならログイン画面へ移動
   useEffect(() => {
     if (accessDecision === "redirect") router.replace(LOGIN_PATH);
   }, [accessDecision, router]);

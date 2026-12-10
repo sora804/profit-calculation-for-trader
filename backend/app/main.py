@@ -10,6 +10,7 @@ from app.api.profit_router import router as profit_router
 
 def create_app() -> FastAPI:
     """FastAPIアプリを組み立てる。返り値: FastAPI"""
+
     app = FastAPI(title="越境EC利益計算API")
     app.add_middleware(
         CORSMiddleware,

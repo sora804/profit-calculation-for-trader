@@ -20,12 +20,15 @@ class SqliteSessionStore:
         id_generator: SessionIdGenerator,
         clock: Callable[[], float] = time.time,
     ) -> None:
+        """database: 保存先 / id_generator: ID生成器 / clock: 現在の秒を返す関数"""
+
         self._database = database
         self._id_generator = id_generator
         self._clock = clock
 
     def create(self, user_id: int) -> str:
         """user_id: ユーザーID / 返り値: Cookieに入れるセッションID。期限切れの行も掃除する"""
+
         session_id = self._id_generator.generate()
         now = self._clock()
 
@@ -40,6 +43,7 @@ class SqliteSessionStore:
 
     def find_user_id(self, session_id: str) -> int | None:
         """session_id: Cookieのセッションid / 返り値: ユーザーID。無い・期限切れは None"""
+
         with self._database.open_transaction() as connection:
             row = connection.execute(
                 "SELECT user_id FROM sessions WHERE session_hash = ? AND expires_at > ?",
@@ -49,6 +53,7 @@ class SqliteSessionStore:
 
     def delete(self, session_id: str) -> None:
         """session_id: 削除するセッションID(存在しなくてもエラーにしない)"""
+
         with self._database.open_transaction() as connection:
             connection.execute(
                 "DELETE FROM sessions WHERE session_hash = ?",
@@ -57,8 +62,10 @@ class SqliteSessionStore:
 
     def _delete_expired(self, connection: sqlite3.Connection, now: float) -> None:
         """connection: 使用中の接続 / now: 現在時刻 / 期限が now 以前の行を消す"""
+
         connection.execute("DELETE FROM sessions WHERE expires_at <= ?", (now,))
 
     def _hash(self, session_id: str) -> str:
         """session_id: セッションID / 返り値: SHA-256の16進文字列"""
+
         return hashlib.sha256(session_id.encode("utf-8")).hexdigest()

@@ -7,12 +7,15 @@ from app.domain.errors import ExchangeRateUnavailableError, UnsupportedCurrencyE
 # 暫定: 無料・キー不要の open.er-api.com(docs「為替API 未選定」)。TWD/CNYの対応は取得時に確認すること。
 DEFAULT_RATE_URL = "https://open.er-api.com/v6/latest/JPY"
 REQUEST_TIMEOUT_SECONDS = 5.0
+ONE_YEN = Decimal(1)
 
 
 class HttpExchangeRateProvider:
     """HTTPの為替APIから、通貨1単位あたりの円を取得する。"""
 
     def __init__(self, client: httpx.Client, rate_url: str = DEFAULT_RATE_URL) -> None:
+        """client: HTTPクライアント / rate_url: 為替APIのURL"""
+
         self._client = client
         self._rate_url = rate_url
 
@@ -21,6 +24,7 @@ class HttpExchangeRateProvider:
         通貨1単位あたりの円を返す。APIは「1円あたりの外貨」で返すため逆数にする。
         currency: 通貨コード / 返り値: 円(Decimal)
         """
+
         rates = self._fetch_rates_per_yen()
         raw_rate = rates.get(currency)
         if raw_rate is None:
@@ -30,13 +34,14 @@ class HttpExchangeRateProvider:
         rate_per_yen = self._parse_rate(raw_rate)
         if rate_per_yen <= 0:
             raise UnsupportedCurrencyError(currency)
-        return Decimal(1) / rate_per_yen
+        return ONE_YEN / rate_per_yen
 
     def _parse_rate(self, raw_rate: object) -> Decimal:
         """
         raw_rate: APIが返したレートの値 / 返り値: 有限のDecimal
         数値でない・NaN・無限大は ExchangeRateUnavailableError
         """
+
         # 数値かを確認(条件を変数に入れると型チェッカーが型を絞れないため、ifに直接書く)
         # boolはintの派生型なので個別に除外
         if isinstance(raw_rate, bool) or not isinstance(
@@ -57,6 +62,7 @@ class HttpExchangeRateProvider:
         APIから「1円あたりの外貨」の表を取る。失敗は ExchangeRateUnavailableError にまとめる。
         返り値: 通貨コード→レート(Decimal。floatの誤差を避けるため文字列から変換)
         """
+
         try:
             response = self._client.get(self._rate_url, timeout=REQUEST_TIMEOUT_SECONDS)
             response.raise_for_status()

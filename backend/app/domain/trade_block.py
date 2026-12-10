@@ -16,4 +16,5 @@ class TradeBlock:
 
     def calculate_total_price(self) -> Decimal:
         """単価×数量(現地通貨)を返す。"""
+
         return self.unit_price * self.quantity

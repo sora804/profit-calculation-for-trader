@@ -11,6 +11,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 def build_user_response(user: User) -> UserResponse:
     """user: ユーザー / 返り値: 公開用(パスワードハッシュを除く)"""
+
     return UserResponse(id=user.id, email=user.email)
 
 
@@ -27,6 +28,7 @@ def register(
     payload: メールとパスワード / response: Cookieを付ける応答 / services: 認証の部品
     返り値: 登録したユーザー。登録済みなら409(error_handlers.py)
     """
+
     user = services.registrar.register(payload.email, payload.password)
     services.session_cookie_manager.start_session(response, user.id)
     return build_user_response(user)
@@ -43,6 +45,7 @@ def login(
     payload: メールとパスワード / response: Cookieを付ける応答 / services: 認証の部品
     返り値: ユーザー。違えば401(どちらが違うかは言わない)、失敗が多ければ429(error_handlers.py)
     """
+
     user = services.authenticator.authenticate(payload.email, payload.password)
     services.session_cookie_manager.start_session(response, user.id)
     return build_user_response(user)
@@ -58,10 +61,12 @@ def logout(
     セッションを削除してCookieを消す。未ログインでもエラーにしない。
     request: Cookieを持つ要求 / response: Cookieを消す応答 / services: 認証の部品
     """
+
     services.session_cookie_manager.end_session(request, response)
 
 
 @router.get("/me", response_model=UserResponse)
 def read_current_user(user: Annotated[User, Depends(get_current_user)]) -> UserResponse:
     """user: ログイン中のユーザー(Depends) / 返り値: そのユーザー。未ログインは401"""
+
     return build_user_response(user)

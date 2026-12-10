@@ -9,6 +9,8 @@ class CurrencyConverter:
     """外貨の金額を円に換算する。"""
 
     def __init__(self, exchange_rate_provider: ExchangeRateProvider) -> None:
+        """exchange_rate_provider: 為替レート取得元"""
+
         self._exchange_rate_provider = exchange_rate_provider
 
     def convert_to_yen(self, amount: Decimal, currency: str) -> Decimal:
@@ -17,6 +19,7 @@ class CurrencyConverter:
         amount: 換算元の金額 / currency: その通貨コード
         返り値: 円の金額(丸め前)
         """
+
         if currency == YEN_CURRENCY:
             return amount
 

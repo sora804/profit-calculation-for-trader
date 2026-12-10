@@ -23,6 +23,7 @@ def create_profit_calculation(
     request: 仕入れ・販売の入力 / calculator: 利益計算器(Depends)
     返り値: 利益と内訳(円)。為替取得失敗は503、未対応通貨は422(error_handlers.py)、未ログインは401
     """
+
     # 計算(ドメイン例外はHTTP応答へ変換される)
     breakdown = calculator.calculate(
         request.purchase.to_trade_block(), request.sale.to_trade_block()

@@ -18,6 +18,7 @@ class CookieSettings:
     @staticmethod
     def from_app_settings(app_settings: AppSettings) -> "CookieSettings":
         """app_settings: 環境変数由来の設定 / 返り値: Cookie属性"""
+
         return CookieSettings(
             name=DEFAULT_COOKIE_NAME,
             max_age_seconds=SESSION_TTL_SECONDS,

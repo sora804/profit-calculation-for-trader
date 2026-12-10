@@ -9,6 +9,8 @@ class UserRegistrar:
     def __init__(
         self, user_repository: UserRepository, password_hasher: PasswordHasher
     ) -> None:
+        """user_repository: ユーザー保存先 / password_hasher: ハッシュ器"""
+
         self._user_repository = user_repository
         self._password_hasher = password_hasher
 
@@ -18,5 +20,6 @@ class UserRegistrar:
         email: 正規化済みメール / password: 平文
         返り値: 登録した User。登録済みなら DuplicateEmailError
         """
+
         password_hash = self._password_hasher.hash(password)
         return self._user_repository.add(email, password_hash)

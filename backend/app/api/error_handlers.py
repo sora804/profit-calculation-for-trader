@@ -45,6 +45,7 @@ ERROR_RESPONSE_RULES: dict[type[Exception], ErrorResponseRule] = {
 
 def build_error_detail(rule: ErrorResponseRule, error: Exception) -> str:
     """rule: 応答の規則 / error: 起きた例外 / 返り値: 応答の detail に入れる文"""
+
     if rule.append_error_text:
         return f"{rule.message}: {error}"
     return rule.message
@@ -54,6 +55,8 @@ def build_error_handler(rule: ErrorResponseRule):
     """rule: 応答の規則 / 返り値: 例外をJSON応答にするハンドラ(FastAPIの形式 {"detail": ...} に合わせる)"""
 
     async def handle_error(request: Request, error: Exception) -> JSONResponse:
+        """request: 要求 / error: 起きた例外 / 返り値: 規則どおりのJSON応答"""
+
         return JSONResponse(
             status_code=rule.status_code,
             content={"detail": build_error_detail(rule, error)},
@@ -68,5 +71,6 @@ def register_error_handlers(app: FastAPI) -> None:
     理由: 例外→HTTPの変換を各エンドポイントに書かず、1か所で管理するため。
     app: 登録先のFastAPI
     """
+
     for error_type, rule in ERROR_RESPONSE_RULES.items():
         app.add_exception_handler(error_type, build_error_handler(rule))

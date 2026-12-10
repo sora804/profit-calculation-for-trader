@@ -29,6 +29,7 @@ from app.infra.sqlite_user_repository import SqliteUserRepository
 @lru_cache
 def get_exchange_rate_provider() -> ExchangeRateProvider:
     """為替レート取得元を返す。プロセス内で1つにしてキャッシュを共有する。テストでは dependency_overrides で差し替える。"""
+
     return CachedExchangeRateProvider(HttpExchangeRateProvider(httpx.Client()))
 
 
@@ -39,18 +40,21 @@ def get_profit_calculator(
     利益計算器を組み立てる。
     provider: 為替レート取得元(Depends で注入) / 返り値: ProfitCalculator
     """
+
     return ProfitCalculator(CurrencyConverter(provider), ExpenseCalculator())
 
 
 @lru_cache
 def get_database() -> SqliteDatabase:
     """DBを返す。保存先は環境変数 DATABASE_PATH(既定 app.db)。テストでは dependency_overrides で差し替える。"""
+
     return SqliteDatabase(AppSettings.from_environment().database_path)
 
 
 @lru_cache
 def get_login_rate_limiter() -> LoginRateLimiter:
     """ログイン試行の制限器を返す。失敗回数を共有するためプロセス内で1つにする。"""
+
     return LoginRateLimiter()
 
 
@@ -60,6 +64,7 @@ def get_password_hasher() -> PasswordHasher:
     パスワードのハッシュ器を返す。プロセス内で1つにして、ダミーハッシュを使い回す。
     理由: リクエストごとに作るとscryptの計算が毎回走るため。ここで先に作り、初回の遅れが応答時間の差にならないようにする。
     """
+
     password_hasher = PasswordHasher()
     _ = password_hasher.dummy_hash  # 先に計算してキャッシュさせる
     return password_hasher
@@ -85,9 +90,12 @@ def get_auth_services(
     database: DB(Depends) / rate_limiter: ログイン試行の制限器(Depends) / password_hasher: ハッシュ器(Depends)
     返り値: AuthServices
     """
+
     # 保存先の部品
     user_repository = SqliteUserRepository(database)
     session_store = SqliteSessionStore(database, SessionIdGenerator())
+
+    # 認証の部品を束ねる
     return AuthServices(
         registrar=UserRegistrar(user_repository, password_hasher),
         authenticator=UserAuthenticator(user_repository, password_hasher, rate_limiter),
@@ -107,8 +115,12 @@ def get_current_user(
     Cookieからログイン中のユーザーを返す。認証が要るエンドポイントで Depends する。
     request: 要求 / services: 認証の部品(Depends) / 返り値: User。未ログインは401
     """
+
+    # Cookieからユーザーを特定
     user_id = services.session_cookie_manager.read_user_id(request)
     user = services.user_repository.find_by_id(user_id) if user_id else None
+
+    # 未ログインは拒否
     if user is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "ログインしてください")
     return user

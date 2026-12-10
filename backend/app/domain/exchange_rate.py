@@ -11,4 +11,5 @@ class ExchangeRateProvider(Protocol):
         currency: 通貨コード(例: "USD")
         返り値: 円(Decimal)。取得不可は ExchangeRateUnavailableError、未対応通貨は UnsupportedCurrencyError
         """
+
         ...

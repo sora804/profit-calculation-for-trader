@@ -19,6 +19,23 @@ class AppSettings:
     cookie_same_site: str
 
     @staticmethod
+    def _read_allowed_origins() -> list[str]:
+        """返り値: ALLOWED_ORIGINS の一覧。* を含むと ValueError"""
+
+        # カンマ区切りを分解
+        raw_origins = os.environ.get("ALLOWED_ORIGINS", DEFAULT_ALLOWED_ORIGINS)
+        allowed_origins = [
+            origin.strip()
+            for origin in raw_origins.split(ORIGIN_SEPARATOR)
+            if origin.strip()
+        ]
+
+        # Cookie付きの通信を全サイトに許すと、他サイトから操作されるため拒否する
+        if WILDCARD_ORIGIN in allowed_origins:
+            raise ValueError("ALLOWED_ORIGINS に * は指定できません(Cookie認証のため)")
+        return allowed_origins
+
+    @staticmethod
     def from_environment() -> "AppSettings":
         """
         環境変数から作る。
@@ -26,18 +43,10 @@ class AppSettings:
         SESSION_COOKIE_SECURE=true でHTTPS限定(既定はローカルのhttp用に false。本番では必ず true) /
         SESSION_COOKIE_SAMESITE で上書き
         """
-        raw_origins = os.environ.get("ALLOWED_ORIGINS", DEFAULT_ALLOWED_ORIGINS)
-        allowed_origins = [
-            origin.strip()
-            for origin in raw_origins.split(ORIGIN_SEPARATOR)
-            if origin.strip()
-        ]
-        # Cookie付きの通信を全サイトに許すと、他サイトから操作されるため拒否する
-        if WILDCARD_ORIGIN in allowed_origins:
-            raise ValueError("ALLOWED_ORIGINS に * は指定できません(Cookie認証のため)")
+
         return AppSettings(
             database_path=os.environ.get("DATABASE_PATH", DEFAULT_DATABASE_PATH),
-            allowed_origins=allowed_origins,
+            allowed_origins=AppSettings._read_allowed_origins(),
             cookie_secure=os.environ.get("SESSION_COOKIE_SECURE", "").lower()
             == TRUE_TEXT,
             cookie_same_site=os.environ.get(

@@ -22,6 +22,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  // 起動時のログイン確認(画面が消えた後の応答は捨てる)
   useEffect(() => {
     let isCancelled = false;
     requestCurrentUser()

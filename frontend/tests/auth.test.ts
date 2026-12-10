@@ -30,6 +30,12 @@ describe("validateAuthForm", () => {
   it("ログインでは短いパスワードでも長さの規則を示さない", () => {
     expect(validateAuthForm({ ...VALID_CREDENTIALS, password: "short" }, "login")).toEqual([]);
   });
+  it("メールとパスワードの両方が不正なら、メール・パスワードの順に両方返す", () => {
+    expect(validateAuthForm({ email: "", password: "" }, "login")).toEqual([
+      "Gmailアドレスを入力してください",
+      "パスワードを入力してください",
+    ]);
+  });
   it("パスワードが空・長すぎるとエラー", () => {
     expect(validateAuthForm({ ...VALID_CREDENTIALS, password: "" }, "login")).toHaveLength(1);
     expect(validateAuthForm({ ...VALID_CREDENTIALS, password: "a".repeat(129) }, "login")).toHaveLength(1);

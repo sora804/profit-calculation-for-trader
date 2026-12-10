@@ -14,6 +14,8 @@ class UserAuthenticator:
         password_hasher: PasswordHasher,
         rate_limiter: LoginRateLimiter,
     ) -> None:
+        """user_repository: ユーザー保存先 / password_hasher: ハッシュ器 / rate_limiter: 試行の制限器"""
+
         self._user_repository = user_repository
         self._password_hasher = password_hasher
         self._rate_limiter = rate_limiter
@@ -24,6 +26,7 @@ class UserAuthenticator:
         email: 正規化済みメール / password: 平文
         返り値: 認証できた User。違えば InvalidCredentialsError、拒否中は TooManyAttemptsError
         """
+
         self._rate_limiter.ensure_not_blocked(email)
 
         user = self._user_repository.find_by_email(email)

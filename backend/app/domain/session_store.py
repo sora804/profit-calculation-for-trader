@@ -11,12 +11,15 @@ class SessionStore(Protocol):
 
     def create(self, user_id: int) -> str:
         """user_id: ユーザーID / 返り値: Cookieに入れるセッションID"""
+
         ...
 
     def find_user_id(self, session_id: str) -> int | None:
         """session_id: Cookieのセッションid / 返り値: ユーザーID。無い・期限切れは None"""
+
         ...
 
     def delete(self, session_id: str) -> None:
         """session_id: 削除するセッションID(存在しなくてもエラーにしない)"""
+
         ...

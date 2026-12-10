@@ -19,6 +19,11 @@ export const metadata: Metadata = {
   description: "仕入れと販売から利益を計算する",
 };
 
+/**
+ * 全ページ共通の枠。ログイン状態の共有と、上部の状態表示を付ける。
+ * @param props children 各ページの中身
+ * @returns html全体のJSX
+ */
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ja" className={`${geistSans.variable} ${geistMono.variable}`}>

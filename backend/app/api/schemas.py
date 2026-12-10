@@ -59,6 +59,7 @@ class TradeBlockSchema(BaseModel):
     @classmethod
     def reject_unsupported_country(cls, country: str) -> str:
         """未対応の国を拒否する。country: 国名 / 返り値: そのままの国名"""
+
         if country not in SUPPORTED_COUNTRIES:
             raise ValueError("対応していない国です")
         return country
@@ -67,10 +68,12 @@ class TradeBlockSchema(BaseModel):
     @classmethod
     def normalize_currency(cls, currency: str) -> str:
         """通貨コードを大文字にそろえる。currency: 通貨コード / 返り値: 大文字のコード"""
+
         return currency.upper()
 
     def to_trade_block(self) -> TradeBlock:
         """ドメインの TradeBlock に変換する。"""
+
         return TradeBlock(
             country=self.country,
             currency=self.currency,

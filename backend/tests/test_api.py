@@ -1,4 +1,5 @@
 from decimal import Decimal
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -17,7 +18,7 @@ class DownProvider:
         raise ExchangeRateUnavailableError("down")
 
 
-def build_payload() -> dict:
+def build_payload() -> dict[str, Any]:
     block = {"platform": "eBay", "payment_method": "card", "shipping_fee": "0"}
     return {
         "product_name": "カメラ",

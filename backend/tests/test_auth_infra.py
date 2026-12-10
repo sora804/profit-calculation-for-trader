@@ -30,6 +30,14 @@ def test_user_can_be_found_by_email_and_id(database):
     assert repository.find_by_id(added.id) == added
 
 
+def test_each_added_user_gets_its_own_id(database):
+    repository = SqliteUserRepository(database)
+    first = repository.add("a@gmail.com", "hash")
+    second = repository.add("b@gmail.com", "hash")
+    assert first.id != second.id
+    assert repository.find_by_id(second.id) == second
+
+
 def test_unknown_user_returns_none(database):
     repository = SqliteUserRepository(database)
     assert repository.find_by_email("none@gmail.com") is None
