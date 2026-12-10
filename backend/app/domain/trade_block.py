@@ -15,6 +15,10 @@ class TradeBlock:
     shipping_fee: Decimal
 
     def calculate_total_price(self) -> Decimal:
-        """単価×数量(現地通貨)を返す。"""
+        """
+        単価×数量を計算する。
+        @return Decimal 合計額(現地通貨)
+        """
 
+        # 掛け算
         return self.unit_price * self.quantity

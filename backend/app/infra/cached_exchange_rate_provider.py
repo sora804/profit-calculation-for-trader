@@ -25,8 +25,14 @@ class CachedExchangeRateProvider:
         ttl_seconds: float = DEFAULT_TTL_SECONDS,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
-        """inner: 実際の取得元 / ttl_seconds: 保持する秒数 / clock: 現在の秒を返す関数"""
+        """
+        初期化する。
+        @param inner: ExchangeRateProvider 実際の取得元
+        @param ttl_seconds: float キャッシュする秒数
+        @param clock: Callable[[], float] 現在の秒を返す関数
+        """
 
+        # 依存の保持と空のキャッシュの準備
         self._inner = inner
         self._ttl_seconds = ttl_seconds
         self._clock = clock
@@ -34,8 +40,9 @@ class CachedExchangeRateProvider:
 
     def get_yen_per_unit(self, currency: str) -> Decimal:
         """
-        期限内ならキャッシュを、切れていれば内側から取得して返す。
-        currency: 通貨コード / 返り値: 円(Decimal)
+        通貨1単位が何円かを返す。
+        @param currency: str 通貨コード
+        @return Decimal 円
         """
 
         # 期限内のキャッシュを使う

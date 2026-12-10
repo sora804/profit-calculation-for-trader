@@ -7,9 +7,9 @@ class ExchangeRateProvider(Protocol):
 
     def get_yen_per_unit(self, currency: str) -> Decimal:
         """
-        通貨1単位あたりの円を返す。
-        currency: 通貨コード(例: "USD")
-        返り値: 円(Decimal)。取得不可は ExchangeRateUnavailableError、未対応通貨は UnsupportedCurrencyError
+        通貨1単位が何円かを返す。
+        @param currency: str 通貨コード
+        @return Decimal 円
         """
 
         ...

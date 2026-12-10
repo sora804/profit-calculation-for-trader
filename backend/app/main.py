@@ -9,9 +9,15 @@ from app.api.profit_router import router as profit_router
 
 
 def create_app() -> FastAPI:
-    """FastAPIアプリを組み立てる。返り値: FastAPI"""
+    """
+    FastAPIアプリを組み立てる。
+    @return FastAPI 組み立てたアプリ
+    """
 
+    # アプリ本体の作成
     app = FastAPI(title="越境EC利益計算API")
+
+    # フロントからの通信を許可
     app.add_middleware(
         CORSMiddleware,
         allow_origins=AppSettings.from_environment().allowed_origins,
@@ -19,6 +25,8 @@ def create_app() -> FastAPI:
         allow_methods=["POST", "GET"],
         allow_headers=["Content-Type"],
     )
+
+    # エラー処理とAPIの登録
     register_error_handlers(app)
     app.include_router(profit_router)
     app.include_router(auth_router)

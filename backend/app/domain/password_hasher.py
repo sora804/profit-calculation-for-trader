@@ -20,24 +20,33 @@ class PasswordHasher:
     @cached_property
     def dummy_hash(self) -> str:
         """
-        存在しないメールの照合に使うダミーのハッシュ。
-        理由: 存在しないメールでも検証を行い、応答時間でメールの有無が分からないようにするため。
-        インスタンスごとに1回だけ作る(リクエストごとに作ると毎回scryptの時間がかかる)。
+        照合用のダミーハッシュを返す。
+        @return str ダミーハッシュ
         """
 
+        # 存在しないメールでも検証して、応答時間でメールの有無が分からないようにする
         return self.hash(DUMMY_PASSWORD)
 
     def hash(self, password: str) -> str:
-        """password: 平文 / 返り値: "scrypt$salt$hash"(16進)。同じ平文でも毎回違う値になる"""
+        """
+        パスワードをハッシュ化する。
+        @param password: str 平文のパスワード
+        @return str 保存用のハッシュ
+        """
 
+        # 毎回違うソルトで導出
         salt = secrets.token_bytes(SALT_BYTES)
         digest = self._derive(password, salt)
+
+        # 方式名・ソルト・ハッシュを連結
         return SEPARATOR.join([SCHEME_NAME, salt.hex(), digest.hex()])
 
     def verify(self, password: str, stored_hash: str) -> bool:
         """
-        平文が保存ハッシュと一致するか調べる。
-        password: 平文 / stored_hash: hash() の返り値 / 返り値: 一致すれば True(壊れた形式は False)
+        パスワードが正しいか調べる。
+        @param password: str 平文のパスワード
+        @param stored_hash: str 保存したハッシュ
+        @return bool 一致すればTrue
         """
 
         # 保存形式の確認
@@ -59,8 +68,14 @@ class PasswordHasher:
         return hmac.compare_digest(self._derive(password, salt), expected)
 
     def _derive(self, password: str, salt: bytes) -> bytes:
-        """password: 平文 / salt: ソルト / 返り値: 導出した鍵"""
+        """
+        パスワードから鍵を導出する。
+        @param password: str 平文のパスワード
+        @param salt: bytes ソルト
+        @return bytes 導出した鍵
+        """
 
+        # scryptで計算
         return hashlib.scrypt(
             password.encode("utf-8"),
             salt=salt,

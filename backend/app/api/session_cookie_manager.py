@@ -12,15 +12,27 @@ class SessionCookieManager:
     def __init__(
         self, session_store: SessionStore, cookie_settings: CookieSettings
     ) -> None:
-        """session_store: セッション保存先 / cookie_settings: Cookie属性"""
+        """
+        初期化する。
+        @param session_store: SessionStore セッションの保存先
+        @param cookie_settings: CookieSettings Cookieの設定
+        """
 
+        # 依存の保持
         self._session_store = session_store
         self._cookie_settings = cookie_settings
 
     def start_session(self, response: Response, user_id: int) -> None:
-        """user_id: ログインしたユーザー / response: Set-Cookieを付ける応答"""
+        """
+        セッションを開始する。
+        @param response: Response Cookieを付ける応答
+        @param user_id: int ログインしたユーザーのID
+        """
 
+        # セッションの作成
         session_id = self._session_store.create(user_id)
+
+        # Cookieの発行
         response.set_cookie(
             key=self._cookie_settings.name,
             value=session_id,
@@ -29,7 +41,11 @@ class SessionCookieManager:
         )
 
     def end_session(self, request: Request, response: Response) -> None:
-        """request: Cookieを持つ要求 / response: Cookieを消す応答。Cookieが無くてもエラーにしない"""
+        """
+        セッションを終了する。
+        @param request: Request Cookieを持つ要求
+        @param response: Response Cookieを消す応答
+        """
 
         # サーバー側のセッション削除
         session_id = self._read_session_id(request)
@@ -42,24 +58,37 @@ class SessionCookieManager:
         )
 
     def read_user_id(self, request: Request) -> int | None:
-        """request: Cookieを持つ要求 / 返り値: ログイン中のユーザーID。未ログインは None"""
+        """
+        ログイン中のユーザーIDを返す。
+        @param request: Request Cookieを持つ要求
+        @return int | None ユーザーID。未ログインはNone
+        """
 
+        # CookieからセッションIDを取り出す
         session_id = self._read_session_id(request)
         if not session_id:
             return None
+
+        # 保存先からユーザーを特定
         return self._session_store.find_user_id(session_id)
 
     def _read_session_id(self, request: Request) -> str | None:
-        """request: Cookieを持つ要求 / 返り値: Cookieのセッションid。無ければ None"""
+        """
+        CookieのセッションIDを読む。
+        @param request: Request Cookieを持つ要求
+        @return str | None セッションID。無ければNone
+        """
 
+        # Cookieの読み取り
         return request.cookies.get(self._cookie_settings.name)
 
     def _build_security_attributes(self) -> dict[str, Any]:
         """
-        返り値: 設定時と削除時で同じにすべきCookie属性。
-        理由: 属性が違うと、ブラウザが削除の指示を別のCookieとみなして消さないことがあるため。
+        Cookieの安全に関する属性を作る。
+        @return dict[str, Any] Cookieの属性
         """
 
+        # 属性が違うとCookieが消えないことがあるため、設定時と削除時で共通にする
         return {
             "httponly": True,
             "secure": self._cookie_settings.secure,

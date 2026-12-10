@@ -20,8 +20,9 @@ def create_profit_calculation(
 ) -> ProfitResponse:
     """
     利益を計算して返す。
-    request: 仕入れ・販売の入力 / calculator: 利益計算器(Depends)
-    返り値: 利益と内訳(円)。為替取得失敗は503、未対応通貨は422(error_handlers.py)、未ログインは401
+    @param request: ProfitRequest 仕入れと販売の入力
+    @param calculator: ProfitCalculator 利益計算器
+    @return ProfitResponse 利益と内訳
     """
 
     # 計算(ドメイン例外はHTTP応答へ変換される)

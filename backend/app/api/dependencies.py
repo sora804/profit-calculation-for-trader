@@ -28,8 +28,12 @@ from app.infra.sqlite_user_repository import SqliteUserRepository
 
 @lru_cache
 def get_exchange_rate_provider() -> ExchangeRateProvider:
-    """為替レート取得元を返す。プロセス内で1つにしてキャッシュを共有する。テストでは dependency_overrides で差し替える。"""
+    """
+    為替レートの取得元を返す。
+    @return ExchangeRateProvider キャッシュ付きの取得元
+    """
 
+    # キャッシュを共有するためプロセス内で1つにする(テストでは差し替える)
     return CachedExchangeRateProvider(HttpExchangeRateProvider(httpx.Client()))
 
 
@@ -38,33 +42,45 @@ def get_profit_calculator(
 ) -> ProfitCalculator:
     """
     利益計算器を組み立てる。
-    provider: 為替レート取得元(Depends で注入) / 返り値: ProfitCalculator
+    @param provider: ExchangeRateProvider 為替レートの取得元
+    @return ProfitCalculator 利益計算器
     """
 
+    # 部品を渡して組み立てる
     return ProfitCalculator(CurrencyConverter(provider), ExpenseCalculator())
 
 
 @lru_cache
 def get_database() -> SqliteDatabase:
-    """DBを返す。保存先は環境変数 DATABASE_PATH(既定 app.db)。テストでは dependency_overrides で差し替える。"""
+    """
+    データベースを返す。
+    @return SqliteDatabase データベース
+    """
 
+    # 環境変数 DATABASE_PATH の場所を使う(テストでは差し替える)
     return SqliteDatabase(AppSettings.from_environment().database_path)
 
 
 @lru_cache
 def get_login_rate_limiter() -> LoginRateLimiter:
-    """ログイン試行の制限器を返す。失敗回数を共有するためプロセス内で1つにする。"""
+    """
+    ログイン試行の制限器を返す。
+    @return LoginRateLimiter 制限器
+    """
 
+    # 失敗回数を共有するためプロセス内で1つにする
     return LoginRateLimiter()
 
 
 @lru_cache
 def get_password_hasher() -> PasswordHasher:
     """
-    パスワードのハッシュ器を返す。プロセス内で1つにして、ダミーハッシュを使い回す。
-    理由: リクエストごとに作るとscryptの計算が毎回走るため。ここで先に作り、初回の遅れが応答時間の差にならないようにする。
+    パスワードのハッシュ器を返す。
+    @return PasswordHasher ハッシュ器
     """
 
+    # リクエストごとにscryptが走らないようプロセス内で1つにする
+    # ダミーハッシュは先に作り、初回の遅れが応答時間の差にならないようにする
     password_hasher = PasswordHasher()
     _ = password_hasher.dummy_hash  # 先に計算してキャッシュさせる
     return password_hasher
@@ -87,8 +103,10 @@ def get_auth_services(
 ) -> AuthServices:
     """
     認証の部品を組み立てる。
-    database: DB(Depends) / rate_limiter: ログイン試行の制限器(Depends) / password_hasher: ハッシュ器(Depends)
-    返り値: AuthServices
+    @param database: SqliteDatabase データベース
+    @param rate_limiter: LoginRateLimiter ログイン試行の制限器
+    @param password_hasher: PasswordHasher ハッシュ器
+    @return AuthServices 認証の部品
     """
 
     # 保存先の部品
@@ -112,8 +130,10 @@ def get_current_user(
     services: Annotated[AuthServices, Depends(get_auth_services)],
 ) -> User:
     """
-    Cookieからログイン中のユーザーを返す。認証が要るエンドポイントで Depends する。
-    request: 要求 / services: 認証の部品(Depends) / 返り値: User。未ログインは401
+    ログイン中のユーザーを返す。
+    @param request: Request Cookieを持つ要求
+    @param services: AuthServices 認証の部品
+    @return User ログイン中のユーザー
     """
 
     # Cookieからユーザーを特定

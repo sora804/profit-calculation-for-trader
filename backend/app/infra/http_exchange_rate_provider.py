@@ -14,17 +14,24 @@ class HttpExchangeRateProvider:
     """HTTPの為替APIから、通貨1単位あたりの円を取得する。"""
 
     def __init__(self, client: httpx.Client, rate_url: str = DEFAULT_RATE_URL) -> None:
-        """client: HTTPクライアント / rate_url: 為替APIのURL"""
+        """
+        初期化する。
+        @param client: httpx.Client HTTPクライアント
+        @param rate_url: str 為替APIのURL
+        """
 
+        # 依存の保持
         self._client = client
         self._rate_url = rate_url
 
     def get_yen_per_unit(self, currency: str) -> Decimal:
         """
-        通貨1単位あたりの円を返す。APIは「1円あたりの外貨」で返すため逆数にする。
-        currency: 通貨コード / 返り値: 円(Decimal)
+        通貨1単位が何円かを返す。
+        @param currency: str 通貨コード
+        @return Decimal 円
         """
 
+        # レートを取得(無い通貨は例外)
         rates = self._fetch_rates_per_yen()
         raw_rate = rates.get(currency)
         if raw_rate is None:
@@ -34,12 +41,15 @@ class HttpExchangeRateProvider:
         rate_per_yen = self._parse_rate(raw_rate)
         if rate_per_yen <= 0:
             raise UnsupportedCurrencyError(currency)
+
+        # APIは「1円あたりの外貨」を返すため逆数にする
         return ONE_YEN / rate_per_yen
 
     def _parse_rate(self, raw_rate: object) -> Decimal:
         """
-        raw_rate: APIが返したレートの値 / 返り値: 有限のDecimal
-        数値でない・NaN・無限大は ExchangeRateUnavailableError
+        APIのレートを数値に変換する。
+        @param raw_rate: object APIが返した値
+        @return Decimal 変換したレート
         """
 
         # 数値かを確認(条件を変数に入れると型チェッカーが型を絞れないため、ifに直接書く)
@@ -59,10 +69,11 @@ class HttpExchangeRateProvider:
 
     def _fetch_rates_per_yen(self) -> dict[str, Decimal]:
         """
-        APIから「1円あたりの外貨」の表を取る。失敗は ExchangeRateUnavailableError にまとめる。
-        返り値: 通貨コード→レート(Decimal。floatの誤差を避けるため文字列から変換)
+        APIから為替レートの表を取得する。
+        @return dict[str, Decimal] 通貨コードごとの1円あたりの外貨
         """
 
+        # floatの誤差を避けてDecimalで読み、失敗は1つの例外にまとめる
         try:
             response = self._client.get(self._rate_url, timeout=REQUEST_TIMEOUT_SECONDS)
             response.raise_for_status()

@@ -10,16 +10,27 @@ class SessionStore(Protocol):
     """セッション保存の差し替え口。理由: 保存先(SQLite/Redis)を変えても、テストでも使えるようにするため。"""
 
     def create(self, user_id: int) -> str:
-        """user_id: ユーザーID / 返り値: Cookieに入れるセッションID"""
+        """
+        セッションを作る。
+        @param user_id: int ユーザーID
+        @return str セッションID
+        """
 
         ...
 
     def find_user_id(self, session_id: str) -> int | None:
-        """session_id: Cookieのセッションid / 返り値: ユーザーID。無い・期限切れは None"""
+        """
+        セッションからユーザーIDを探す。
+        @param session_id: str セッションID
+        @return int | None ユーザーID。無いか期限切れならNone
+        """
 
         ...
 
     def delete(self, session_id: str) -> None:
-        """session_id: 削除するセッションID(存在しなくてもエラーにしない)"""
+        """
+        セッションを削除する。
+        @param session_id: str セッションID
+        """
 
         ...

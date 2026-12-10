@@ -7,7 +7,9 @@ DEFAULT_SAME_SITE = "lax"  # 他サイトからのPOSTにCookieを付けず、CS
 TRUE_TEXT = "true"
 ORIGIN_SEPARATOR = ","
 WILDCARD_ORIGIN = "*"
-
+"""
+todos:7-9行目は削除かも
+"""
 
 @dataclass(frozen=True)
 class AppSettings:
@@ -20,7 +22,10 @@ class AppSettings:
 
     @staticmethod
     def _read_allowed_origins() -> list[str]:
-        """返り値: ALLOWED_ORIGINS の一覧。* を含むと ValueError"""
+        """
+        通信を許可するオリジンの一覧を読む。
+        @return list[str] 許可するオリジン
+        """
 
         # カンマ区切りを分解
         raw_origins = os.environ.get("ALLOWED_ORIGINS", DEFAULT_ALLOWED_ORIGINS)
@@ -38,12 +43,12 @@ class AppSettings:
     @staticmethod
     def from_environment() -> "AppSettings":
         """
-        環境変数から作る。
-        DATABASE_PATH(既定 app.db) / ALLOWED_ORIGINS(カンマ区切り) /
-        SESSION_COOKIE_SECURE=true でHTTPS限定(既定はローカルのhttp用に false。本番では必ず true) /
-        SESSION_COOKIE_SAMESITE で上書き
+        環境変数から設定を作る。
+        @return AppSettings 読み込んだ設定
         """
 
+        # DATABASE_PATH(既定 app.db) / ALLOWED_ORIGINS(カンマ区切り) / SESSION_COOKIE_SAMESITE を読む
+        # SESSION_COOKIE_SECURE はローカルのhttp用に既定 false。本番では必ず true
         return AppSettings(
             database_path=os.environ.get("DATABASE_PATH", DEFAULT_DATABASE_PATH),
             allowed_origins=AppSettings._read_allowed_origins(),

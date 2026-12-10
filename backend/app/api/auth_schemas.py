@@ -9,8 +9,13 @@ MAX_PASSWORD_LENGTH = 128  # 巨大な入力でハッシュ計算が重くなる
 
 
 def normalize_gmail_address(email: str) -> str:
-    """email: 入力メール / 返り値: 正規化したGmail。不正なら ValueError(422になる)"""
+    """
+    Gmailアドレスを正規化する。
+    @param email: str 入力されたメール
+    @return str 正規化したメール
+    """
 
+    # 検査と正規化(不正なら422)
     return GmailAddressValidator().normalize(email)
 
 

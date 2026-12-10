@@ -31,9 +31,11 @@ class ProfitBreakdown:
 def round_to_yen(amount: Decimal) -> Decimal:
     """
     円未満を四捨五入する。
-    amount: 丸める金額 / 返り値: 整数の円
+    @param amount: Decimal 金額
+    @return Decimal 整数の円
     """
 
+    # 四捨五入
     return amount.quantize(YEN_UNIT, rounding=ROUND_HALF_UP)
 
 
@@ -41,13 +43,18 @@ def build_rounded_breakdown(
     amounts: YenAmounts, expense_yen: Decimal
 ) -> ProfitBreakdown:
     """
-    各項目を先に丸めてから引き、画面上の引き算が合う内訳を作る。
-    amounts: 円換算した金額 / expense_yen: 経費(丸め前) / 返り値: 利益と内訳
+    売上・仕入れ・経費を四捨五入して、利益を計算する。
+    @param amounts: YenAmounts 円にした売上と仕入れ
+    @param expense_yen: Decimal 経費
+    @return ProfitBreakdown 利益と内訳
     """
 
+    # 画面の引き算が合うように、先に四捨五入する
     rounded_sales = round_to_yen(amounts.sales_yen)
     rounded_purchase = round_to_yen(amounts.purchase_yen)
     rounded_expense = round_to_yen(expense_yen)
+
+    # 利益を計算してまとめる
     return ProfitBreakdown(
         profit_yen=rounded_sales - rounded_purchase - rounded_expense,
         sales_yen=rounded_sales,
@@ -62,16 +69,22 @@ class ProfitCalculator:
     def __init__(
         self, converter: CurrencyConverter, expense_calculator: ExpenseCalculator
     ) -> None:
-        """converter: 円換算器 / expense_calculator: 経費計算器"""
+        """
+        初期化する。
+        @param converter: CurrencyConverter 円への換算器
+        @param expense_calculator: ExpenseCalculator 経費の計算器
+        """
 
+        # 依存の保持
         self._converter = converter
         self._expense_calculator = expense_calculator
 
     def calculate(self, purchase: TradeBlock, sale: TradeBlock) -> ProfitBreakdown:
         """
         利益を計算する。
-        purchase: 仕入れ情報 / sale: 販売情報
-        返り値: 利益と内訳。各項目を先に丸め、画面上の引き算が合うようにする
+        @param purchase: TradeBlock 仕入れ情報
+        @param sale: TradeBlock 販売情報
+        @return ProfitBreakdown 利益と内訳
         """
 
         # 円換算
@@ -87,11 +100,19 @@ class ProfitCalculator:
     def _convert_to_yen_amounts(
         self, purchase: TradeBlock, sale: TradeBlock
     ) -> YenAmounts:
-        """purchase: 仕入れ情報 / sale: 販売情報 / 返り値: 円換算した仕入れ値・売り値・送料合計"""
+        """
+        取引の金額を円に換算する。
+        @param purchase: TradeBlock 仕入れ情報
+        @param sale: TradeBlock 販売情報
+        @return YenAmounts 円の金額
+        """
 
+        # 送料の合計を換算
         shipping_yen = self._converter.convert_to_yen(
             purchase.shipping_fee, purchase.currency
         ) + self._converter.convert_to_yen(sale.shipping_fee, sale.currency)
+
+        # 仕入れ値と売り値を換算
         return YenAmounts(
             purchase_yen=self._converter.convert_to_yen(
                 purchase.calculate_total_price(), purchase.currency
@@ -106,15 +127,21 @@ class ProfitCalculator:
         self, purchase: TradeBlock, sale: TradeBlock, amounts: YenAmounts
     ) -> ExpenseBase:
         """
-        経費計算の元を作る。為替手数料は円以外で取引した分にだけかかる。
-        purchase: 仕入れ情報 / sale: 販売情報 / amounts: 円換算した金額 / 返り値: ExpenseBase
+        経費の計算に使う金額をまとめる。
+        @param purchase: TradeBlock 仕入れ情報
+        @param sale: TradeBlock 販売情報
+        @param amounts: YenAmounts 円の金額
+        @return ExpenseBase 経費計算の元
         """
 
+        # 為替手数料は円以外の取引にだけかかるため、その分を合計
         foreign_currency_yen = NO_AMOUNT
         if purchase.currency != YEN_CURRENCY:
             foreign_currency_yen += amounts.purchase_yen
         if sale.currency != YEN_CURRENCY:
             foreign_currency_yen += amounts.sales_yen
+
+        # まとめて返す
         return ExpenseBase(
             purchase_yen=amounts.purchase_yen,
             sales_yen=amounts.sales_yen,

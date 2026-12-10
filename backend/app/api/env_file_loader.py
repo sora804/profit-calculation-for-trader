@@ -9,8 +9,8 @@ ENV_FILE_ENCODING = "utf-8-sig"  # Windowsのエディタが付けるBOMがあ�
 
 def load_env_file(env_file_path: Path) -> None:
     """
-    .env の値を環境変数に読み込む。env_file_path: .env の場所(Path) / 返り値: なし
-    ファイルがなければ何もしない。設定済みの環境変数は上書きしない(本番の設定を優先するため)。
+    .envの値を環境変数に読み込む。
+    @param env_file_path: Path .envの場所
     """
 
     # 環境変数への読み込み

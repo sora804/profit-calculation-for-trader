@@ -58,8 +58,13 @@ class TradeBlockSchema(BaseModel):
     @field_validator("country")
     @classmethod
     def reject_unsupported_country(cls, country: str) -> str:
-        """未対応の国を拒否する。country: 国名 / 返り値: そのままの国名"""
+        """
+        対応していない国を拒否する。
+        @param country: str 国名
+        @return str そのままの国名
+        """
 
+        # 対応国かを確認
         if country not in SUPPORTED_COUNTRIES:
             raise ValueError("対応していない国です")
         return country
@@ -67,13 +72,22 @@ class TradeBlockSchema(BaseModel):
     @field_validator("currency")
     @classmethod
     def normalize_currency(cls, currency: str) -> str:
-        """通貨コードを大文字にそろえる。currency: 通貨コード / 返り値: 大文字のコード"""
+        """
+        通貨コードを大文字にする。
+        @param currency: str 通貨コード
+        @return str 大文字の通貨コード
+        """
 
+        # 大文字への変換
         return currency.upper()
 
     def to_trade_block(self) -> TradeBlock:
-        """ドメインの TradeBlock に変換する。"""
+        """
+        計算用の取引情報に変換する。
+        @return TradeBlock 取引情報
+        """
 
+        # 項目の詰め替え
         return TradeBlock(
             country=self.country,
             currency=self.currency,

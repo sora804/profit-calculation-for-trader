@@ -7,6 +7,10 @@ class SessionIdGenerator:
     """推測できないセッションIDを作る。"""
 
     def generate(self) -> str:
-        """返り値: 暗号論的乱数のURLセーフな文字列"""
+        """
+        推測できないセッションIDを作る。
+        @return str セッションID
+        """
 
+        # 暗号用の乱数で生成
         return secrets.token_urlsafe(SESSION_ID_BYTES)
