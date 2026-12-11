@@ -29,4 +29,4 @@ class UserRegistrar:
 
         # ハッシュ化して保存(登録済みなら例外)
         password_hash = self._password_hasher.hash(password)
-        return self._user_repository.add(email, password_hash)
+        return self._user_repository.add_user(email, password_hash)

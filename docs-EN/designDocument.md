@@ -83,7 +83,7 @@ Fetching exchange rates
 | Email storage | Lowercased and stored as plain text | The original address is needed to send reset emails. The "hashing" in the requirements applies only to passwords |
 | Password | scrypt (standard library), 10–128 characters | A slow hash with no extra dependency. The upper limit prevents huge input from making the computation heavy |
 | Session | A random 256-bit ID in an HttpOnly cookie. Only its SHA-256 is stored in the DB. Expires in 7 days | The original ID stays unknown even if the DB leaks. JavaScript cannot steal it |
-| Storage location | SQLite (`DATABASE_PATH`, default `app.db`) | No extra service needed on a zero budget. `UserRepository`/`SessionStore` are Protocols, so they can later be replaced with PostgreSQL/Redis |
+| Storage location | PostgreSQL (`DATABASE_URL`) | Handles concurrent writes and is common in production. Changed from SQLite on 2026-12-10. `UserRepository`/`SessionStore` are Protocols, so they can later be replaced with Redis or others |
 | Cookie attributes | SameSite=Lax; `SESSION_COOKIE_SECURE=true` in production | The cookie is not attached to POSTs from other sites, which prevents CSRF. The default is false so that local http works |
 | Domain setup | Frontend and backend are different origins but treated as the same site (localhost) | Lax is enough. Using different sites in production would require SameSite=None + Secure (undecided) |
 | Attempt limit | 5 failures for the same email in 15 minutes returns 429 (in memory) | Against brute force. Being cleared on restart and not supporting multiple servers is acceptable before release |

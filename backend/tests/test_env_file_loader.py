@@ -4,7 +4,7 @@ import pytest
 
 from app.api.env_file_loader import DEFAULT_ENV_FILE_PATH, load_env_file
 
-VARIABLE_NAME = "DATABASE_PATH"
+VARIABLE_NAME = "DATABASE_URL"
 
 
 @pytest.fixture(autouse=True)
@@ -22,18 +22,18 @@ def write_env_file(directory, content: bytes):
 
 
 def test_values_are_loaded_from_file(tmp_path):
-    load_env_file(write_env_file(tmp_path, b"DATABASE_PATH=from-file.db\n"))
+    load_env_file(write_env_file(tmp_path, b"DATABASE_URL=from-file.db\n"))
     assert os.environ[VARIABLE_NAME] == "from-file.db"
 
 
 def test_file_with_bom_is_loaded(tmp_path):
-    load_env_file(write_env_file(tmp_path, b"\xef\xbb\xbfDATABASE_PATH=bom.db\n"))
+    load_env_file(write_env_file(tmp_path, b"\xef\xbb\xbfDATABASE_URL=bom.db\n"))
     assert os.environ[VARIABLE_NAME] == "bom.db"
 
 
 def test_existing_environment_variable_wins(tmp_path, monkeypatch):
     monkeypatch.setenv(VARIABLE_NAME, "from-environment.db")
-    load_env_file(write_env_file(tmp_path, b"DATABASE_PATH=from-file.db\n"))
+    load_env_file(write_env_file(tmp_path, b"DATABASE_URL=from-file.db\n"))
     assert os.environ[VARIABLE_NAME] == "from-environment.db"
 
 
@@ -43,9 +43,7 @@ def test_missing_file_is_ignored(tmp_path):
 
 
 def test_non_utf8_file_is_rejected(tmp_path):
-    env_file_path = write_env_file(
-        tmp_path, "DATABASE_PATH=データ.db\n".encode("cp932")
-    )
+    env_file_path = write_env_file(tmp_path, "DATABASE_URL=データ.db\n".encode("cp932"))
     with pytest.raises(UnicodeDecodeError):
         load_env_file(env_file_path)
 

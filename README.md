@@ -27,7 +27,7 @@ The calculation lives in a backend API, and the screen only handles input and di
 | Country to currency | Auto-fills currency for 16 countries; user can change it | Less typing |
 | Exact money math | Uses `Decimal`, not `float` | `float` has rounding errors |
 | Error handling | Rate fetch failure returns 503, unsupported currency returns 422 | The screen can tell the causes apart |
-| Sign up / login | Gmail address and password. Session cookie (HttpOnly, 7 days), stored in SQLite | The server can end a session at any time; JavaScript cannot steal the cookie |
+| Sign up / login | Gmail address and password. Session cookie (HttpOnly, 7 days), stored in PostgreSQL | The server can end a session at any time; JavaScript cannot steal the cookie |
 | Login protection | Passwords hashed with scrypt (10-128 chars). 5 failures per email in 15 minutes returns 429 | Slow hash and attempt limit stop brute force |
 | Login required | `POST /profit-calculations` returns 401 when not logged in | Decided in the design doc: calculation is for members only |
 
@@ -40,13 +40,13 @@ The calculation lives in a backend API, and the screen only handles input and di
 | Tests | pytest, Vitest | Unit tests for both normal and error cases |
 | Quality | Ruff, ESLint, GitHub Actions | CI runs format check, lint, tests, and dependency audit |
 | Packages | uv, npm | Lock files keep installs reproducible |
-| Database | SQLite | Stores users and sessions with no extra server |
+| Database | PostgreSQL | Stores users and sessions; handles concurrent writes and runs as a managed service in production |
 
 ## Architecture
 
 ```
 Browser --> Next.js (:3000) --fetch + cookie--> FastAPI (:8000) --> Exchange rate API
-            login / input / result              auth, profit calculation   SQLite (users, sessions)
+            login / input / result              auth, profit calculation   PostgreSQL (users, sessions)
 ```
 
 The backend has three layers.
@@ -55,7 +55,7 @@ The backend has three layers.
 |---|---|---|
 | api | `backend/app/api/` | Validate requests, turn errors into HTTP status codes |
 | domain | `backend/app/domain/` | Profit, expense, and currency logic |
-| infra | `backend/app/infra/` | Call the exchange rate API, cache the rates, store users and sessions in SQLite |
+| infra | `backend/app/infra/` | Call the exchange rate API, cache the rates, store users and sessions in PostgreSQL |
 
 - Dependency direction: `domain` imports no other layer. It calls the exchange rate API through an interface (`ExchangeRateProvider`, a Protocol). `infra` implements it. `api/dependencies.py` connects them with dependency injection.
 - Reason: tests can replace the real API with a fake, so the logic is tested without network access.
@@ -116,7 +116,7 @@ Both apps load `.env` in their own folder at startup, so no extra command option
 | Environment variable | Where | Default |
 |---|---|---|
 | `ALLOWED_ORIGINS` | Backend | `http://localhost:3000` (CORS) |
-| `DATABASE_PATH` | Backend | `app.db` (SQLite file) |
+| `DATABASE_URL` | Backend | None (required). PostgreSQL connection URL; contains a password, so keep it in `.env` |
 | `SESSION_COOKIE_SECURE` | Backend | `false`. Set `true` in production (HTTPS only) |
 | `SESSION_COOKIE_SAMESITE` | Backend | `lax` |
 | `NEXT_PUBLIC_API_BASE_URL` | Frontend | `http://localhost:8000` |
@@ -124,7 +124,7 @@ Both apps load `.env` in their own folder at startup, so no extra command option
 ## Tests
 
 ```bash
-cd backend && uv run python -m pytest
+cd backend && TEST_DATABASE_URL=<test PostgreSQL URL> uv run python -m pytest
 cd frontend && npm test
 ```
 

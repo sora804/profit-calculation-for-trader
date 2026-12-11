@@ -6,7 +6,7 @@ from app.domain.user import User
 class UserRepository(Protocol):
     """ユーザー保存の差し替え口。理由: DBの種類を変えても、テストでも、ロジックを変えないため。"""
 
-    def add(self, email: str, password_hash: str) -> User:
+    def add_user(self, email: str, password_hash: str) -> User:
         """
         ユーザーを保存する。
         @param email: str メールアドレス

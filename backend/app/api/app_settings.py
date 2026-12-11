@@ -1,7 +1,6 @@
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
-DEFAULT_DATABASE_PATH = "app.db"
 DEFAULT_ALLOWED_ORIGINS = "http://localhost:3000"
 DEFAULT_SAME_SITE = "lax"  # 他サイトからのPOSTにCookieを付けず、CSRFを防ぐため
 TRUE_TEXT = "true"
@@ -11,11 +10,12 @@ WILDCARD_ORIGIN = "*"
 todos:7-9行目は削除かも
 """
 
+
 @dataclass(frozen=True)
 class AppSettings:
     """環境変数から読む設定。理由: 環境変数の読み取りをここ1か所にまとめ、名前と既定値を散らさないため。"""
 
-    database_path: str
+    database_url: str = field(repr=False)  # パスワードを含むためログに出さない
     allowed_origins: list[str]
     cookie_secure: bool
     cookie_same_site: str
@@ -47,10 +47,10 @@ class AppSettings:
         @return AppSettings 読み込んだ設定
         """
 
-        # DATABASE_PATH(既定 app.db) / ALLOWED_ORIGINS(カンマ区切り) / SESSION_COOKIE_SAMESITE を読む
+        # DATABASE_URL(秘密のため既定値なし) / ALLOWED_ORIGINS(カンマ区切り) / SESSION_COOKIE_SAMESITE を読む
         # SESSION_COOKIE_SECURE はローカルのhttp用に既定 false。本番では必ず true
         return AppSettings(
-            database_path=os.environ.get("DATABASE_PATH", DEFAULT_DATABASE_PATH),
+            database_url=os.environ.get("DATABASE_URL", ""),
             allowed_origins=AppSettings._read_allowed_origins(),
             cookie_secure=os.environ.get("SESSION_COOKIE_SECURE", "").lower()
             == TRUE_TEXT,

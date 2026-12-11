@@ -1,28 +1,29 @@
 import hashlib
-import sqlite3
 import time
 from collections.abc import Callable
 
+import psycopg
+
 from app.domain.session_id_generator import SessionIdGenerator
 from app.domain.session_store import SESSION_TTL_SECONDS
-from app.infra.sqlite_database import SqliteDatabase
+from app.infra.postgres_database import PostgresDatabase
 
 
-class SqliteSessionStore:
-    """セッションをSQLiteに保存する。SessionStore の実装。
+class PostgresSessionStore:
+    """セッションをPostgreSQLに保存する。SessionStore の実装。
 
     DBにはセッションIDのSHA-256だけを置く。理由: DBが漏れても、Cookieに入れる元のIDは分からないため。
     """
 
     def __init__(
         self,
-        database: SqliteDatabase,
+        database: PostgresDatabase,
         id_generator: SessionIdGenerator,
         clock: Callable[[], float] = time.time,
     ) -> None:
         """
         初期化する。
-        @param database: SqliteDatabase データベース
+        @param database: PostgresDatabase データベース
         @param id_generator: SessionIdGenerator IDの生成器
         @param clock: Callable[[], float] 現在の秒を返す関数
         """
@@ -47,7 +48,7 @@ class SqliteSessionStore:
         with self._database.open_transaction() as connection:
             self._delete_expired(connection, now)
             connection.execute(
-                "INSERT INTO sessions (session_hash, user_id, expires_at) VALUES (?, ?, ?)",
+                "INSERT INTO sessions (session_hash, user_id, expires_at) VALUES (%s, %s, %s)",
                 (self._hash(session_id), user_id, now + SESSION_TTL_SECONDS),
             )
         return session_id
@@ -62,7 +63,7 @@ class SqliteSessionStore:
         # 期限内のセッションを検索
         with self._database.open_transaction() as connection:
             row = connection.execute(
-                "SELECT user_id FROM sessions WHERE session_hash = ? AND expires_at > ?",
+                "SELECT user_id FROM sessions WHERE session_hash = %s AND expires_at > %s",
                 (self._hash(session_id), self._clock()),
             ).fetchone()
 
@@ -78,19 +79,19 @@ class SqliteSessionStore:
         # 該当する行を削除(無くてもエラーにしない)
         with self._database.open_transaction() as connection:
             connection.execute(
-                "DELETE FROM sessions WHERE session_hash = ?",
+                "DELETE FROM sessions WHERE session_hash = %s",
                 (self._hash(session_id),),
             )
 
-    def _delete_expired(self, connection: sqlite3.Connection, now: float) -> None:
+    def _delete_expired(self, connection: psycopg.Connection, now: float) -> None:
         """
         期限切れのセッションを削除する。
-        @param connection: sqlite3.Connection 使用中の接続
+        @param connection: psycopg.Connection 使用中の接続
         @param now: float 現在時刻
         """
 
         # 期限が現在以前の行を削除
-        connection.execute("DELETE FROM sessions WHERE expires_at <= ?", (now,))
+        connection.execute("DELETE FROM sessions WHERE expires_at <= %s", (now,))
 
     def _hash(self, session_id: str) -> str:
         """

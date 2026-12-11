@@ -25,7 +25,7 @@
 | 国→通貨の自動入力 | 16か国に対応、ユーザーが変更可 | 入力の手間を減らすため |
 | 金額の精度 | `Decimal` で計算 | `float` は小数誤差が出て金額に不向きなため |
 | エラー処理 | 為替取得失敗は503、未対応通貨は422 | 原因を画面側で切り分けられるようにするため |
-| 新規登録・ログイン | Gmailアドレスとパスワード。セッションCookie(HttpOnly、7日)をSQLiteで管理 | サーバー側でいつでも失効でき、JavaScriptからCookieを盗めないため |
+| 新規登録・ログイン | Gmailアドレスとパスワード。セッションCookie(HttpOnly、7日)をPostgreSQLで管理 | サーバー側でいつでも失効でき、JavaScriptからCookieを盗めないため |
 | ログイン保護 | パスワードはscryptでハッシュ化(10〜128文字)。同一メールで15分に5回失敗すると429 | 遅いハッシュと試行制限で総当たりを止めるため |
 | ログイン必須 | 未ログインの `POST /profit-calculations` は401 | 設計書で「利益計算も会員限定」と決定したため |
 
@@ -40,7 +40,7 @@
 | テスト | pytest / Vitest | 正常系・異常系の両方を単体テストで検証 |
 | 品質 | Ruff / ESLint / GitHub Actions | CIで整形・静的解析・テスト・依存脆弱性の監査を自動実行 |
 | 依存管理 | uv / npm | 再現性のあるロックファイル運用 |
-| DB | SQLite | ユーザーとセッションを、追加サーバーなしで保存できる |
+| DB | PostgreSQL | ユーザーとセッションを保存する。同時書き込みに強く、本番で一般的なため |
 
 詳細は [tech.md](tech.md) を参照してください。
 
@@ -48,7 +48,7 @@
 
 ```
 ブラウザ ──▶ Next.js(:3000) ──fetch+Cookie──▶ FastAPI(:8000) ──▶ 為替レートAPI
-              ログイン・入力・結果表示            認証・利益計算・為替換算   SQLite(ユーザー・セッション)
+              ログイン・入力・結果表示            認証・利益計算・為替換算   PostgreSQL(ユーザー・セッション)
 ```
 
 バックエンドは責務ごとに3層に分けています。
@@ -57,7 +57,7 @@
 |---|---|---|
 | api | `backend/app/api/` | リクエストの検証、HTTPエラーへの変換 |
 | domain | `backend/app/domain/` | 利益・経費・通貨換算のロジック(外部に依存しない) |
-| infra | `backend/app/infra/` | 為替APIの呼び出しとキャッシュ、ユーザー・セッションのSQLite保存 |
+| infra | `backend/app/infra/` | 為替APIの呼び出しとキャッシュ、ユーザー・セッションのPostgreSQL保存 |
 
 - 依存の向き: domainは他の層をimportしない。為替取得はdomain側のインターフェース(`ExchangeRateProvider`、Protocol)越しに呼び、infraがそれを実装する。`api/dependencies.py` が依存性注入で組み立てる。
 - この形にした理由: 為替APIをテスト用の偽物に差し替え、外部通信なしでロジックだけを検証できるようにするため。
@@ -117,7 +117,7 @@ http://localhost:3000 を開き、新規登録してから入力します。利�
 | 環境変数 | 設定先 | 既定値 |
 |---|---|---|
 | `ALLOWED_ORIGINS` | バックエンド | `http://localhost:3000`(CORS許可) |
-| `DATABASE_PATH` | バックエンド | `app.db`(SQLiteファイル) |
+| `DATABASE_URL` | バックエンド | 既定値なし(必須)。PostgreSQLの接続URL。パスワードを含むので `.env` に書く |
 | `SESSION_COOKIE_SECURE` | バックエンド | `false`。本番では必ず `true`(HTTPS限定) |
 | `SESSION_COOKIE_SAMESITE` | バックエンド | `lax` |
 | `NEXT_PUBLIC_API_BASE_URL` | フロントエンド | `http://localhost:8000` |
@@ -125,7 +125,7 @@ http://localhost:3000 を開き、新規登録してから入力します。利�
 ## テスト
 
 ```bash
-cd backend && uv run python -m pytest
+cd backend && TEST_DATABASE_URL=<テスト用PostgreSQLのURL> uv run python -m pytest
 cd frontend && npm test
 ```
 

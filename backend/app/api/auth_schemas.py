@@ -2,21 +2,10 @@ from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, Field
 
-from app.domain.gmail_address_validator import GmailAddressValidator
+from app.domain.gmail_address_validator import normalize_gmail_address
 
 MIN_PASSWORD_LENGTH = 10  # 総当たりに耐えるための最低限の長さ
 MAX_PASSWORD_LENGTH = 128  # 巨大な入力でハッシュ計算が重くなるのを防ぐため
-
-
-def normalize_gmail_address(email: str) -> str:
-    """
-    Gmailアドレスを正規化する。
-    @param email: str 入力されたメール
-    @return str 正規化したメール
-    """
-
-    # 検査と正規化(不正なら422)
-    return GmailAddressValidator().normalize(email)
 
 
 GmailAddress = Annotated[str, AfterValidator(normalize_gmail_address)]

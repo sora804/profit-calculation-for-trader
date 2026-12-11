@@ -1,5 +1,5 @@
 # Overview
-Browser → Next.js (:3000, screens). The browser calls FastAPI (:8000) with cookies, and FastAPI uses the exchange rate API and SQLite.
+Browser → Next.js (:3000, screens). The browser calls FastAPI (:8000) with cookies, and FastAPI uses the exchange rate API and PostgreSQL.
 
 # frontend
 | Directory | Role |
@@ -15,7 +15,7 @@ Reason: screens and logic are separated so that the logic can be unit tested on 
 |---|---|
 | `app/api/` | Input validation, wiring dependencies, turning exceptions into HTTP responses, loading configuration |
 | `app/domain/` | Logic for profit, expenses, currency conversion, and authentication |
-| `app/infra/` | Calling and caching the exchange rate API, storing data in SQLite |
+| `app/infra/` | Calling and caching the exchange rate API, storing data in PostgreSQL |
 
 - `domain` imports no other layer and calls exchange rate fetching and storage through Protocols. Reason: implementations can be swapped, and tests need no network access.
 

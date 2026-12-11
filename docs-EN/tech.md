@@ -33,9 +33,9 @@ Its typing is stricter than JavaScript, which helps find type errors early
 - Password hashing: scrypt (Python standard library)
 [WHY]
 - Slows down brute force with no extra library
-- SQLite (standard library sqlite3)
+- PostgreSQL (psycopg driver)
 [WHY]
-- No extra service needed on a zero budget. The storage is hidden behind a Protocol, so it can be replaced later
+- Handles concurrent writes, is common in production, and is free to use
 
 # Exchange rate API
 - `open.er-api.com` (provisional)

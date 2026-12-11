@@ -12,6 +12,8 @@ disable-model-invocation: false
 
 ### 1. バックエンド（pytest）
 
+事前に環境変数 `TEST_DATABASE_URL` にテスト用PostgreSQLのURLを設定する(保存のテストが本物のDBを使うため)。
+
 ```powershell
 cd "C:\Users\sorat\project\profit calculation for trader\backend"
 uv run python -m pytest -q --tb=short -rfE

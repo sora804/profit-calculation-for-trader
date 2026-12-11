@@ -21,9 +21,9 @@ from app.domain.user_registrar import UserRegistrar
 from app.domain.user_repository import UserRepository
 from app.infra.cached_exchange_rate_provider import CachedExchangeRateProvider
 from app.infra.http_exchange_rate_provider import HttpExchangeRateProvider
-from app.infra.sqlite_database import SqliteDatabase
-from app.infra.sqlite_session_store import SqliteSessionStore
-from app.infra.sqlite_user_repository import SqliteUserRepository
+from app.infra.postgres_database import PostgresDatabase
+from app.infra.postgres_session_store import PostgresSessionStore
+from app.infra.postgres_user_repository import PostgresUserRepository
 
 
 @lru_cache
@@ -51,14 +51,14 @@ def get_profit_calculator(
 
 
 @lru_cache
-def get_database() -> SqliteDatabase:
+def get_database() -> PostgresDatabase:
     """
     データベースを返す。
-    @return SqliteDatabase データベース
+    @return PostgresDatabase データベース
     """
 
-    # 環境変数 DATABASE_PATH の場所を使う(テストでは差し替える)
-    return SqliteDatabase(AppSettings.from_environment().database_path)
+    # 環境変数 DATABASE_URL の接続先を使う(テストでは差し替える)
+    return PostgresDatabase(AppSettings.from_environment().database_url)
 
 
 @lru_cache
@@ -97,21 +97,21 @@ class AuthServices:
 
 
 def get_auth_services(
-    database: Annotated[SqliteDatabase, Depends(get_database)],
+    database: Annotated[PostgresDatabase, Depends(get_database)],
     rate_limiter: Annotated[LoginRateLimiter, Depends(get_login_rate_limiter)],
     password_hasher: Annotated[PasswordHasher, Depends(get_password_hasher)],
 ) -> AuthServices:
     """
     認証の部品を組み立てる。
-    @param database: SqliteDatabase データベース
+    @param database: PostgresDatabase データベース
     @param rate_limiter: LoginRateLimiter ログイン試行の制限器
     @param password_hasher: PasswordHasher ハッシュ器
     @return AuthServices 認証の部品
     """
 
     # 保存先の部品
-    user_repository = SqliteUserRepository(database)
-    session_store = SqliteSessionStore(database, SessionIdGenerator())
+    user_repository = PostgresUserRepository(database)
+    session_store = PostgresSessionStore(database, SessionIdGenerator())
 
     # 認証の部品を束ねる
     return AuthServices(

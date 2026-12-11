@@ -9,7 +9,6 @@ from app.api.dependencies import (
     get_login_rate_limiter,
 )
 from app.domain.login_rate_limiter import MAX_FAILURES, LoginRateLimiter
-from app.infra.sqlite_database import SqliteDatabase
 from app.main import app
 from tests.conftest import FakeExchangeRateProvider
 from tests.test_api import build_payload
@@ -20,8 +19,7 @@ CREDENTIALS = {"email": EMAIL, "password": PASSWORD}
 
 
 @pytest.fixture
-def client(tmp_path):
-    database = SqliteDatabase(str(tmp_path / "test.db"))
+def client(database):
     limiter = LoginRateLimiter()
     app.dependency_overrides[get_database] = lambda: database
     app.dependency_overrides[get_login_rate_limiter] = lambda: limiter

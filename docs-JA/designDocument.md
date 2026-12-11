@@ -83,7 +83,7 @@
 | メール保存 | 小文字にして平文で保存 | 再設定メールを送るには元のアドレスが要る。要件の「ハッシュ化」はパスワードにだけ適用 |
 | パスワード | scrypt(標準ライブラリ)、10〜128文字 | 追加依存なしで遅いハッシュが使える。上限は巨大入力で計算が重くなるのを防ぐため |
 | セッション | ランダム256bitのIDをHttpOnly Cookieに入れる。DBにはSHA-256だけ保存。期限7日 | DBが漏れても元のIDが分からない。JSから盗めない |
-| 保存先 | SQLite(`DATABASE_PATH`、既定 `app.db`) | 予算0円で追加サービス不要。`UserRepository`/`SessionStore` はProtocolなので後でPostgreSQL/Redisに替えられる |
+| 保存先 | PostgreSQL(`DATABASE_URL`) | 同時書き込みに強く、本番で一般的なため。2026-12-10にSQLiteから変更。`UserRepository`/`SessionStore` はProtocolなので後でRedisなどに替えられる |
 | Cookie属性 | SameSite=Lax、本番は `SESSION_COOKIE_SECURE=true` | 他サイトからのPOSTにCookieを付けずCSRFを防ぐ。ローカルのhttpでも動かすため既定はfalse |
 | ドメイン構成 | フロントとバックは別オリジンだが同一サイト(localhost)として扱う | Laxで足りる。本番で別サイトにするなら SameSite=None + Secure が必要(未決定) |
 | 試行制限 | 同じメールで15分に5回失敗すると429(メモリ内) | 総当たり対策。再起動で消える・複数台に未対応は、公開前なので許容 |

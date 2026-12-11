@@ -1,23 +1,23 @@
-import sqlite3
+import psycopg
 
 from app.domain.errors import DuplicateEmailError
 from app.domain.user import User
-from app.infra.sqlite_database import SqliteDatabase
+from app.infra.postgres_database import PostgresDatabase
 
 
-class SqliteUserRepository:
-    """ユーザーをSQLiteに保存する。UserRepository の実装。"""
+class PostgresUserRepository:
+    """ユーザーをPostgreSQLに保存する。UserRepository の実装。"""
 
-    def __init__(self, database: SqliteDatabase) -> None:
+    def __init__(self, database: PostgresDatabase) -> None:
         """
         初期化する。
-        @param database: SqliteDatabase データベース
+        @param database: PostgresDatabase データベース
         """
 
         # 依存の保持
         self._database = database
 
-    def add(self, email: str, password_hash: str) -> User:
+    def add_user(self, email: str, password_hash: str) -> User:
         """
         ユーザーを保存する。
         @param email: str メールアドレス
@@ -29,10 +29,10 @@ class SqliteUserRepository:
         try:
             with self._database.open_transaction() as connection:
                 (user_id,) = connection.execute(
-                    "INSERT INTO users (email, password_hash) VALUES (?, ?) RETURNING id",
+                    "INSERT INTO users (email, password_hash) VALUES (%s, %s) RETURNING id",
                     (email, password_hash),
                 ).fetchone()
-        except sqlite3.IntegrityError as error:
+        except psycopg.errors.UniqueViolation as error:
             raise DuplicateEmailError(email) from error
 
         # 保存した内容を返す
@@ -47,7 +47,7 @@ class SqliteUserRepository:
 
         # メールを条件に検索
         return self._find_one(
-            "SELECT id, email, password_hash FROM users WHERE email = ?", email
+            "SELECT id, email, password_hash FROM users WHERE email = %s", email
         )
 
     def find_by_id(self, user_id: int) -> User | None:
@@ -59,7 +59,7 @@ class SqliteUserRepository:
 
         # IDを条件に検索
         return self._find_one(
-            "SELECT id, email, password_hash FROM users WHERE id = ?", user_id
+            "SELECT id, email, password_hash FROM users WHERE id = %s", user_id
         )
 
     def _find_one(self, query: str, parameter: str | int) -> User | None:

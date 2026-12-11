@@ -6,7 +6,7 @@ from app.domain.errors import (
     InvalidEmailError,
     TooManyAttemptsError,
 )
-from app.domain.gmail_address_validator import GmailAddressValidator
+from app.domain.gmail_address_validator import normalize_gmail_address
 from app.domain.login_rate_limiter import MAX_FAILURES, WINDOW_SECONDS, LoginRateLimiter
 from app.domain.password_hasher import PasswordHasher
 from app.domain.session_id_generator import SessionIdGenerator
@@ -25,7 +25,7 @@ class InMemoryUserRepository:
     def __init__(self) -> None:
         self._users: dict[str, User] = {}
 
-    def add(self, email: str, password_hash: str) -> User:
+    def add_user(self, email: str, password_hash: str) -> User:
         if email in self._users:
             raise DuplicateEmailError(email)
         user = User(len(self._users) + 1, email, password_hash)
@@ -47,11 +47,11 @@ class FakeClock:
         return self.now
 
 
-# --- GmailAddressValidator ---
+# --- normalize_gmail_address ---
 
 
 def test_gmail_is_trimmed_and_lowercased():
-    assert GmailAddressValidator().normalize("  Taro@Gmail.com ") == EMAIL
+    assert normalize_gmail_address("  Taro@Gmail.com ") == EMAIL
 
 
 @pytest.mark.parametrize(
@@ -67,12 +67,12 @@ def test_gmail_is_trimmed_and_lowercased():
 )
 def test_non_gmail_is_rejected(email):
     with pytest.raises(InvalidEmailError):
-        GmailAddressValidator().normalize(email)
+        normalize_gmail_address(email)
 
 
 def test_too_long_email_is_rejected():
     with pytest.raises(InvalidEmailError):
-        GmailAddressValidator().normalize("a" * 250 + "@gmail.com")
+        normalize_gmail_address("a" * 250 + "@gmail.com")
 
 
 # --- PasswordHasher ---

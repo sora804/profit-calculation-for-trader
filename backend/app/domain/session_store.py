@@ -7,7 +7,7 @@ SESSION_TTL_SECONDS = SESSION_TTL_DAYS * SECONDS_PER_DAY
 
 
 class SessionStore(Protocol):
-    """セッション保存の差し替え口。理由: 保存先(SQLite/Redis)を変えても、テストでも使えるようにするため。"""
+    """セッション保存の差し替え口。理由: 保存先(PostgreSQL/Redis)を変えても、テストでも使えるようにするため。"""
 
     def create(self, user_id: int) -> str:
         """
